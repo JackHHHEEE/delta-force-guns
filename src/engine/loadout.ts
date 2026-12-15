@@ -1,4 +1,4 @@
-import { MEET_KEY, type Aim, type BuildMode, type BuildPart, type Cand, type FileVariant, type Loadouts, type LoadoutsFile, type MeetKey, type Scene, type Side, type Variant, type Weapon } from '../types'
+import { MEET_KEY, type Aim, type BuildMode, type BuildPart, type Cand, type FileVariant, type Loadouts, type LoadoutsFile, type MeetKey, type Play, type Settings, type Side, type Variant, type Weapon } from '../types'
 
 export const MODE_TEXT: Record<string, string> = { Auto: '全自动', Single: '半自动', Burst: '连发' }
 
@@ -13,11 +13,22 @@ export function mechLabel(v: Variant, fallback: string): string {
 }
 
 export const AIM_LABEL: Record<Aim, string> = { ads: '开镜', hip: '腰射' }
-export const SCENE_LABEL: Record<Scene, string> = { hold: '架枪', meet: '遭遇战' }
-export const SCENE_DESC: Record<Scene, string> = {
-  hold: '架枪：已经开好镜等人，TTK = 扳机延迟 + 击发 + 飞行',
-  meet: '遭遇战：突然遇敌先开镜再打，TTK = 开镜时间 + 扳机延迟 + 击发 + 飞行，开镜时间取这套配装的实际值；握把、枪托等配件先挑开镜最快的',
+export const PLAYS: Play[] = ['hold', 'meet', 'hip']
+export const PLAY_LABEL: Record<Play, string> = { hold: '架枪', meet: '遭遇战', hip: '腰射' }
+export const PLAY_SUB: Record<Play, string> = { hold: '已开镜等人', meet: '先开镜再打', hip: '不开镜直接打' }
+/** 每种打法：TTK 算不算开镜时间、握把枪托等怎么挑 */
+export const PLAY_DESC: Record<Play, string> = {
+  hold: '架枪：已经开好镜等人，TTK 不算开镜时间；握把、枪托等堆后坐力控制和据枪稳定性',
+  meet: '遭遇战：突然遇敌先开镜再打，TTK 加上这套配装的开镜时间；握把、枪托等先挑开镜最快的',
+  hip: '腰射：不开镜直接打，TTK 不算开镜时间；握把、枪托等堆腰际射击精度和操控速度。腰射散布大，可以把命中率调低一些',
 }
+/** 每种打法对应的内部设置 */
+export const PLAY_SETTINGS: Record<Play, Pick<Settings, 'aim' | 'scene'>> = {
+  hold: { aim: 'ads', scene: 'hold' },
+  meet: { aim: 'ads', scene: 'meet' },
+  hip: { aim: 'hip', scene: 'hold' },
+}
+export const playOf = (s: Pick<Settings, 'aim' | 'scene'>): Play => (s.scene === 'meet' ? 'meet' : s.aim === 'hip' ? 'hip' : 'hold')
 export const AIM_DESC: Record<Aim, string> = {
   ads: '后坐力控制、据枪稳定性各算 1 份，操控速度（影响开镜速度）算半份，腰射精度不算',
   hip: '腰际射击精度、操控速度各算 1 份，后坐力控制算半份，据枪稳定性不算',
@@ -34,11 +45,12 @@ const AIM_WEIGHTS: Record<Aim, number[]> = {
 export const aimScore = (v: Variant, aim: Aim) => v.panel.reduce((a, x, i) => a + x * AIM_WEIGHTS[aim][i], 0)
 
 /** 不影响 TTK 的配件怎么挑（一句话） */
-export function panelRule(aim: Aim, meet: boolean): string {
-  return meet ? `遭遇战先挑开镜最快的，开镜一样快再按${AIM_LABEL[aim]}优先挑（${AIM_DESC[aim]}）` : `按${AIM_LABEL[aim]}优先挑：${AIM_DESC[aim]}`
+export function panelRule(play: Play): string {
+  if (play === 'meet') return `先挑开镜最快的，开镜一样快再按开镜偏好挑（${AIM_DESC.ads}）`
+  return play === 'hip' ? `按腰射偏好挑：${AIM_DESC.hip}` : `按开镜偏好挑：${AIM_DESC.ads}`
 }
 /** 配法概括里“另 N 种 × 配件”的叫法 */
-export const panelKind = (aim: Aim, meet: boolean) => (meet ? '快开镜向' : `${AIM_LABEL[aim]}向`)
+export const panelKind = (play: Play) => ({ hold: '稳定向', meet: '快开镜向', hip: '腰射向' })[play]
 
 /** 原始文件里一套配装在某种挑法下的配法（遭遇战挑法可能只写了另一种挑法的名字）；旧数据没有遭遇战挑法时退回 fallback */
 export function sideOf(v: FileVariant, key: Aim | MeetKey, fallback: Aim): Side {

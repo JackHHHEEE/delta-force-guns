@@ -1,6 +1,7 @@
 import { fx } from '../constants'
 import { expectedMult, firingTerms, pelletsHit, shotDamage, type FireTerm } from '../engine/ttk'
 import type { Scene, Settings, TtkResult, Weapon } from '../types'
+import { playOf } from '../engine/loadout'
 
 /** 实战 TTK 公式的文字版：遭遇战比架枪多一项开镜时间 */
 export const TTK_FORMULA: Record<Scene, string> = {
@@ -61,7 +62,9 @@ export function TtkFormula({ w, t, s, adsMs }: { w: Weapon; t: TtkResult; s: Set
       '开镜时间',
       meet
         ? t.preMs > 0 ? `${msx(t.preMs)}：这套配装从举枪到完全开镜（按 dfttk 的操控速度曲线换算；握把、枪托等已先挑开镜最快的）` : '没有这把枪的开镜数据，按 0 计'
-        : `架枪已经开好镜，不计${adsMs != null ? `（这套开镜要 ${adsMs} ms，切到遭遇战才算进去）` : ''}`,
+        : playOf(s) === 'hip'
+          ? '腰射不开镜，不计'
+          : `架枪已经开好镜，不计${adsMs != null ? `（这套开镜要 ${adsMs} ms，切到遭遇战才算进去）` : ''}`,
     ],
     ['扳机延迟', `${msx(t.triggerMs)}${t.triggerMs > 0 ? '：扣下扳机到第一发出膛' : ''}`],
     ['致死枪数', btkText(w, t, s)],
@@ -72,7 +75,7 @@ export function TtkFormula({ w, t, s, adsMs }: { w: Weapon; t: TtkResult; s: Set
   return (
     <div className="border border-line bg-soft/60 p-3">
       <p className="text-[15px] font-bold">{TTK_FORMULA[meet ? 'meet' : 'hold']}</p>
-      <p className="text-xs text-mute">代入这把枪 {s.distance}m 的数字。上面算式里是取整后的毫秒数，为了加起来正好等于总数，个别项可能和这里的小数差 1 ms。</p>
+      <p className="text-xs text-mute">代入这把枪 {s.distance}m 的数字（上面算式取整到毫秒，个别项可能差 1 ms）：</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 mt-2 text-sm">
         {rows.map(([l, x]) => (
           <div key={l} className="contents">
@@ -81,6 +84,11 @@ export function TtkFormula({ w, t, s, adsMs }: { w: Weapon; t: TtkResult; s: Set
           </div>
         ))}
       </dl>
+      {t.noKill && (
+        <p className="text-sm text-acc font-semibold mt-2">
+          {t.btk >= 300 ? '300 发也打不死' : `要开火 ${t.shots} 发，弹匣只有 ${w.mag} 发`}：一个弹匣内打不死。TTK 不算换弹，这个距离的数字没有意义，不参与排名。
+        </p>
+      )}
       {t.estimated && (
         <p className="text-xs text-mute mt-2">
           {w.pellets > 1 ? '霰弹枪的命中弹丸数是估算：一段射程内按全中，之后按 (一段射程 ÷ 距离)² 衰减。' : '自定义部位按每发期望伤害估算。'}

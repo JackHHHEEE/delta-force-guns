@@ -2,9 +2,13 @@ import type { HitDist, HitMode, TtkResult, Weapon } from '../types'
 
 const MAX_SHOTS = 300
 
-/** 距离 d 处的伤害衰减系数。段上限含端点（一段 25m 指 25m 处仍满伤）。 */
+/**
+ * 距离 d 处的伤害衰减系数。段上限含端点（一段 25m 指 25m 处仍满伤）。
+ * 长度为 0 的段跳过（R93 的数据是 0~0m 满伤、0~30m 80%、30~60m 100%，即近距离伤害反而低）。
+ */
 export function rateAt(w: Weapon, d: number): number {
   for (const f of w.falloff) {
+    if (f.to != null && f.to <= f.from) continue
     if (f.to == null || d <= f.to) return f.rate
   }
   return w.falloff[w.falloff.length - 1]?.rate ?? 1
@@ -81,6 +85,8 @@ export function computeTtk(
   }
   const btk = perShot.length
   const shots = Math.max(btk, Math.ceil((btk * 100) / Math.max(1, acc) - 1e-9))
+  // 一个弹匣内打不死：TTK 不算换弹，超过弹匣的结果没有意义。弹匣 1 发的（复合弓）每发的装填已算在射击间隔里，不算
+  const noKill = left > 1e-9 || (w.mag != null && w.mag > 1 && shots > w.mag)
   const fire = firingMs(w, shots)
   const travel = d > 0 ? (d / w.vel) * 1000 : 0
   const pre = w.preMs ?? 0
@@ -95,10 +101,11 @@ export function computeTtk(
     total: pre + w.triggerMs + fire + travel,
     rate,
     estimated: hit === 'custom' || w.pellets > 1,
+    noKill,
   }
 }
 
-/** 0~maxD 米每隔 step 米的实战 TTK 曲线 */
+/** 0~maxD 米每隔 step 米的实战 TTK 曲线；一个弹匣内打不死的距离记 null（图上断开） */
 export function ttkCurve(
   w: Weapon,
   hp: number,
@@ -107,9 +114,12 @@ export function ttkCurve(
   acc = 100,
   maxD = 100,
   step = 1,
-): number[] {
-  const out: number[] = []
-  for (let d = 0; d <= maxD; d += step) out.push(Math.round(computeTtk(w, d, hp, hit, dist, acc).total))
+): (number | null)[] {
+  const out: (number | null)[] = []
+  for (let d = 0; d <= maxD; d += step) {
+    const t = computeTtk(w, d, hp, hit, dist, acc)
+    out.push(t.noKill ? null : Math.round(t.total))
+  }
   return out
 }
 

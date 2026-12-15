@@ -1,5 +1,6 @@
 import { CLS, CLS_COLOR, PRESETS, ROLES } from '../constants'
-import { AIM_DESC, SCENE_DESC, panelRule } from '../engine/loadout'
+import { PLAYS, PLAY_DESC, PLAY_LABEL, PLAY_SETTINGS, PLAY_SUB, playOf } from '../engine/loadout'
+import type { ReactNode } from 'react'
 import { DIMS, DIM_LABEL, type HitDist, type HitMode, type Settings } from '../types'
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 const HIT: [HitMode, string][] = [
   ['chest', '纯打胸口'],
   ['oneHead', '首发爆头'],
-  ['custom', '自定义部位'],
+  ['custom', '自定义'],
 ]
 const PARTS: [keyof HitDist, string][] = [
   ['head', '头'],
@@ -43,41 +44,9 @@ export default function ControlPanel({ s, set, reset }: Props) {
 
   return (
     <div className="grid gap-6">
-      <section>
-        <h3 className="label mb-2">配装</h3>
-        <BuildToggle s={s} set={set} />
-        <p className="text-xs text-mute mt-1.5">
-          {s.build === 'full'
-            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速、开镜速度等按 dfttk 公式算）。握把、护木片、枪托这些不影响射击参数的配件${panelRule(s.aim, s.scene === 'meet')}。`
-            : '裸枪：只装默认配件。'}
-          {' '}{SCENE_DESC[s.scene]}。
-        </p>
-      </section>
-
-      <section>
+      <section className="hidden lg:block">
         <h3 className="label mb-2">快捷场景</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {PRESETS.map((p) => (
-            <button
-              key={p.key}
-              aria-pressed={activePreset === p.key}
-              onClick={() => set({ distance: p.distance, weights: p.weights, classes: p.classes })}
-              className="chip !min-h-[64px] flex-col !items-start !gap-0 !px-2.5 text-left"
-            >
-              <b className="text-[15px]">{p.label}</b>
-              <span className="text-xs opacity-75 leading-tight">{p.desc}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="flex items-end justify-between">
-          <label htmlFor="dist" className="label">交火距离</label>
-          <span className="num text-3xl leading-none">{s.distance}<small className="text-base text-mute ml-0.5">m</small></span>
-        </div>
-        <input id="dist" type="range" min={0} max={100} value={s.distance} onChange={(e) => set({ distance: +e.target.value })} />
-        <div className="flex justify-between text-xs text-mute num"><span>0m</span><span>50m</span><span>100m</span></div>
+        <Presets s={s} set={set} active={activePreset} />
       </section>
 
       <section className="grid grid-cols-2 gap-3">
@@ -93,9 +62,9 @@ export default function ControlPanel({ s, set, reset }: Props) {
 
       <section>
         <h3 className="label mb-2">命中设定</h3>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {HIT.map(([k, l]) => (
-            <button key={k} className="chip justify-center" aria-pressed={s.hit === k} onClick={() => set({ hit: k })}>{l}</button>
+            <button key={k} className="chip justify-center !px-1 text-sm" aria-pressed={s.hit === k} onClick={() => set({ hit: k })}>{l}</button>
           ))}
         </div>
         <label className="grid grid-cols-[4.5em_minmax(0,1fr)_3em] items-center gap-2 mt-3 text-[15px]">
@@ -168,37 +137,82 @@ export default function ControlPanel({ s, set, reset }: Props) {
   )
 }
 
-/** 满改 / 裸枪，满改时再选配件偏好：开镜 / 腰射 */
-export function BuildToggle({ s, set, compact }: { s: Settings; set: (patch: Partial<Settings>) => void; compact?: boolean }) {
+type Set = (patch: Partial<Settings>) => void
+
+/** 快捷场景：一键设好距离、权重和分类 */
+export function Presets({ s, set, active }: { s: Settings; set: Set; active?: string }) {
+  const cur = active ?? PRESETS.find((p) => p.distance === s.distance && DIMS.every((k) => p.weights[k] === s.weights[k]))?.key
   return (
-    <div className="grid gap-2">
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label="配装">
-        <button className="chip justify-center" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>{compact ? '满改' : '满改（理论最强）'}</button>
-        <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
+    <div className="grid grid-cols-3 gap-1.5">
+      {PRESETS.map((p) => (
+        <button
+          key={p.key}
+          aria-pressed={cur === p.key}
+          onClick={() => set({ distance: p.distance, weights: p.weights, classes: p.classes })}
+          className="chip !min-h-[56px] flex-col !items-start !justify-center !gap-0 !px-2.5 text-left"
+        >
+          <b className="text-[15px] leading-tight">{p.label}</b>
+          <span className="text-xs opacity-75 leading-tight">{p.desc}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 满改 / 裸枪 */
+export function BuildPick({ s, set }: { s: Settings; set: Set }) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="配装">
+      <button className="chip justify-center !min-h-[48px] flex-col !gap-0" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>
+        <b className="text-[15px] leading-tight">满改</b><span className="text-[11px] opacity-75 leading-tight">理论最强配装</span>
+      </button>
+      <button className="chip justify-center !min-h-[48px] flex-col !gap-0" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>
+        <b className="text-[15px] leading-tight">裸枪</b><span className="text-[11px] opacity-75 leading-tight">只装默认配件</span>
+      </button>
+    </div>
+  )
+}
+
+/** 打法：架枪 / 遭遇战 / 腰射。决定 TTK 算不算开镜时间、握把枪托等怎么挑 */
+export function PlayToggle({ s, set }: { s: Settings; set: Set }) {
+  const cur = playOf(s)
+  return (
+    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="打法">
+      {PLAYS.map((p) => (
+        <button key={p} className="chip justify-center !min-h-[48px] flex-col !gap-0 !px-1" aria-pressed={cur === p} title={PLAY_DESC[p]} onClick={() => set(PLAY_SETTINGS[p])}>
+          <b className="text-[15px] leading-tight">{PLAY_LABEL[p]}</b>
+          <span className="text-[11px] opacity-75 leading-tight whitespace-nowrap">{PLAY_SUB[p]}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 首页和排名页顶部共用：配装、打法、交火距离 + 一句话说明 */
+export function MainBar({ s, set, hasLo, extra }: { s: Settings; set: Set; hasLo: boolean; extra?: ReactNode }) {
+  const play = playOf(s)
+  const full = s.build === 'full' && hasLo
+  return (
+    <div className="card p-3 sm:p-4 grid gap-3 lg:grid-cols-[minmax(0,15rem)_minmax(0,21rem)_minmax(0,1fr)] lg:gap-6 lg:items-end">
+      <div className="grid gap-1">
+        <span className="label">配装</span>
+        <BuildPick s={s} set={set} />
       </div>
-      {s.build === 'full' && <AimToggle s={s} set={set} />}
-      <SceneToggle s={s} set={set} />
-    </div>
-  )
-}
-
-/** 架枪 / 遭遇战：遭遇战的 TTK 加上开镜时间 */
-export function SceneToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
-  return (
-    <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center" role="group" aria-label="交战场景">
-      <span className="text-sm text-mute">交战场景</span>
-      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.scene !== 'meet'} title={SCENE_DESC.hold} onClick={() => set({ scene: 'hold' })}>架枪</button>
-      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.scene === 'meet'} title={SCENE_DESC.meet} onClick={() => set({ scene: 'meet' })}>遭遇战 +开镜</button>
-    </div>
-  )
-}
-
-export function AimToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
-  return (
-    <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center" role="group" aria-label="配件偏好">
-      <span className="text-sm text-mute">配件偏好</span>
-      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.aim === 'ads'} title={AIM_DESC.ads} onClick={() => set({ aim: 'ads' })}>开镜优先</button>
-      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.aim === 'hip'} title={AIM_DESC.hip} onClick={() => set({ aim: 'hip' })}>腰射优先</button>
+      <div className="grid gap-1">
+        <span className="label">打法</span>
+        <PlayToggle s={s} set={set} />
+      </div>
+      <label className="grid gap-1">
+        <span className="flex items-end justify-between">
+          <span className="label">交火距离</span>
+          <span className="num text-2xl leading-none">{s.distance}<small className="text-sm text-mute ml-0.5">m</small></span>
+        </span>
+        <input type="range" min={0} max={100} value={s.distance} aria-label="交火距离" onChange={(e) => set({ distance: +e.target.value })} />
+      </label>
+      <p className="text-xs text-mute lg:col-span-3 -mt-1 leading-relaxed">
+        {PLAY_DESC[play]}。{full ? '满改 = 每把枪挑当前条件下综合分最高的一套配装。' : '裸枪 = 只装默认配件。'}
+        {extra}
+      </p>
     </div>
   )
 }

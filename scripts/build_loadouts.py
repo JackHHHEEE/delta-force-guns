@@ -8,7 +8,7 @@
 1. 沿槽位树逐个槽位做动态规划：会影响 TTK 的修正（射程、初速、射速、扳机、伤害、弹匣……）
    合成“配装特征”，同一特征只留面板属性加权分最高的组合。加权分分两种偏好各算一遍：
    开镜 = 后坐力控制 + 据枪稳定性 + 半份操控速度，腰射 = 腰际射击精度 + 操控速度 + 半份后坐力控制。
-   遭遇战（TTK 含开镜时间）另算一遍：先让开镜最快，开镜一样快再按上面两种偏好挑。
+   遭遇战（TTK 含开镜时间）另算一遍：先让开镜最快，开镜一样快再按开镜偏好挑。
    处理槽位联动（装上某枪管会强制换护木）、额外占用（一体套件占掉枪托等槽位）和枪管长度调校（取初速最高）。
 2. 每个特征用 dfttk_engine 精确算出实战参数，再去掉被全面压制的组合
    （射程、初速、射速、扳机、弹匣都不比另一套好；遭遇战另外保留开镜更快的取舍）。
@@ -47,8 +47,9 @@ AIMS = {
     "ads": {"3": 1.01, "6": 1, "5": 0.51, "4": 0},
     "hip": {"4": 1.01, "5": 1, "3": 0.51, "6": 0},
 }
-# 遭遇战：TTK 含开镜时间，不影响 TTK 的配件先让开镜最快，开镜一样快再按开镜/腰射偏好挑
-MEET = {"ads": "meetAds", "hip": "meetHip"}
+# 遭遇战：TTK 含开镜时间，不影响 TTK 的配件先让开镜最快，开镜一样快再按开镜偏好挑
+# （网页的打法只有 架枪 / 遭遇战 / 腰射 三种，腰射不开镜，不需要遭遇战挑法）
+MEET = {"ads": "meetAds"}
 # 开镜时间 = 曲线(操控速度主属性) × (1 + Σ开镜时间 Mult_A)；69 把枪的曲线都随操控单调下降，
 # 配件对它的影响只有这两种（操控主属性 Addend、开镜时间 Mult_A）
 HANDLING = "WeaponMainAttribute.MainAttrValues.5"
@@ -394,7 +395,7 @@ def main():
     for wid in order:
         wd = WeaponData(wid)
         kept_by_aim = {}
-        jobs = [(aim, weights, False) for aim, weights in AIMS.items()] + [(MEET[aim], weights, True) for aim, weights in AIMS.items()]
+        jobs = [(aim, weights, False) for aim, weights in AIMS.items()] + [(key, AIMS[aim], True) for aim, key in MEET.items()]
         for aim, weights, fast in jobs:
             s = Search(wd, weights, fast)
             if not fast:
@@ -420,8 +421,8 @@ def main():
                         uniq[k] = c
             kept_by_aim[aim] = uniq
         ads, hip = kept_by_aim["ads"], kept_by_aim["hip"]
-        meet = {a: kept_by_aim[MEET[a]] for a in AIMS}
-        if not (set(ads) == set(hip) == set(meet["ads"]) == set(meet["hip"])):
+        meet = {a: kept_by_aim[MEET[a]] for a in MEET}
+        if not (set(ads) == set(hip) and all(set(m) == set(ads) for m in meet.values())):
             print("  ！各偏好候选的 TTK 参数不一致：", names.get(wid, wid))
         # 去掉被全面压制的组合（伤害/弹丸/倍率相同的才比较）：
         # 1. 射程、初速、扳机、弹匣、射速都不比另一套好
@@ -462,7 +463,7 @@ def main():
         for k in sorted(ads, key=lambda k: (-ads[k][0]["rangeScale"], k[1])):
             v = {"stats": stats_out(ads[k][0]), "ads": side(ads[k]), "hip": side(hip.get(k, ads[k]))}
             # 遭遇战挑法和已有的一样时只写名字，省体积
-            for a in AIMS:
+            for a in MEET:
                 m = side(meet[a].get(k, ads[k]))
                 v[MEET[a]] = next((n for n in ("ads", "hip", "meetAds") if n in v and v[n] == m), m)
             if k in meet_only:
@@ -479,7 +480,7 @@ def main():
             "source": "dfttk.com 武器战斗包 / 选配包 / 配件分片（全面战场 mp），按 dfttk 网页的计算公式",
             "panel": ["射程", "后坐力控制", "腰际射击精度", "操控速度", "据枪稳定性"],
             "recoil": ["连射垂直后坐倍率", "连射水平后坐倍率", "单点垂直后坐倍率", "单点水平后坐倍率"],
-            "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的；遭遇战（meetAds / meetHip）先取开镜最快，开镜一样快再按这两种偏好挑。瞄具不参与搜索，战术设备开启后的属性不计入。",
+            "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的；遭遇战（meetAds）先取开镜最快，开镜一样快再按开镜偏好挑。瞄具不参与搜索，战术设备开启后的属性不计入。",
         },
         "items": {i: [names[i], (display.get(i) or {}).get("rarityId") or ""] for i in sorted(used)},
         "weapons": out,

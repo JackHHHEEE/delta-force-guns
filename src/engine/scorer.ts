@@ -4,11 +4,12 @@ import { computeTtk } from './ttk'
 /** 距离容错：看把交火距离再拉远多少米后 TTK 变慢多少 */
 export const TOLERANCE_STEP = 20
 
-/** 硬性门槛：不满足的武器直接剔除 */
-export function passes(w: Weapon, s: Settings, ttkTotal: number): boolean {
+/** 硬性门槛：不满足的武器直接剔除；一个弹匣内打不死的也剔除 */
+export function passes(w: Weapon, s: Settings, ttk: TtkResult): boolean {
+  if (ttk.noKill) return false
   if (s.classes.length && !s.classes.includes(w.cls)) return false
   if (s.roles.length && !(w.role && s.roles.includes(w.role))) return false
-  if (s.maxTtk != null && ttkTotal > s.maxTtk) return false
+  if (s.maxTtk != null && ttk.total > s.maxTtk) return false
   if (s.minMag != null && (w.mag == null || w.mag < s.minMag)) return false
   return true
 }
@@ -73,9 +74,9 @@ function better(a: { score: number; r: Row }, b: { score: number; r: Row }) {
  * - 爆头收益：第一枪爆头比纯打胸口快多少，收益最大的一把 = 100
  * - 弹道速度：枪口初速，最快的一把 = 100
  */
-export function scoreAll(cands: Cand[][], s: Settings): { ranked: Ranked[]; excluded: number; picks: number[] } {
+export function scoreAll(cands: Cand[][], s: Settings): { ranked: Ranked[]; excluded: number; noKill: number; picks: number[] } {
   const rows = cands.map((list) => list.map((c, vi) => measure(c, vi, s)))
-  const ok = rows.map((list) => list.filter((r) => passes(r.w, s, r.ttk.total)))
+  const ok = rows.map((list) => list.filter((r) => passes(r.w, s, r.ttk)))
   const all = ok.flat()
   const first = all.length ? scorer(all, s) : null
 
@@ -98,5 +99,8 @@ export function scoreAll(cands: Cand[][], s: Settings): { ranked: Ranked[]; excl
     return { id: r.w.id, pick: r.vi, score, sub, ttk: r.ttk, ttkHead: r.ttkHead, ttkFar: r.ttkFar, killsPerMag: r.killsPerMag }
   })
   ranked.sort((a, b) => b.score - a.score || a.ttk.total - b.ttk.total)
-  return { ranked, excluded: cands.length - chosen.length, picks }
+  // 被剔除的枪里，有几把是因为当前距离一个弹匣内打不死（只数分类、兵种符合的）
+  const inScope = (w: Weapon) => (!s.classes.length || s.classes.includes(w.cls)) && (!s.roles.length || (!!w.role && s.roles.includes(w.role)))
+  const noKill = rows.filter((list, wi) => list.length && !ok[wi].length && inScope(list[0].w) && list.every((r) => r.ttk.noKill)).length
+  return { ranked, excluded: cands.length - chosen.length, noKill, picks }
 }

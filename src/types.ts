@@ -53,6 +53,11 @@ export type BuildMode = 'full' | 'bare'
 export type Aim = 'ads' | 'hip'
 /** 交战场景：架枪（已开镜等人，不算开镜时间）/ 遭遇战（突然遇敌，先开镜再打） */
 export type Scene = 'hold' | 'meet'
+/**
+ * 打法（页面上只给这三种，避免“腰射 + 先开镜”这种自相矛盾的组合）：
+ * 架枪 = 开镜偏好 + 不算开镜时间；遭遇战 = 先开镜（算开镜时间，配件先求开镜快）；腰射 = 腰射偏好 + 不算开镜时间
+ */
+export type Play = 'hold' | 'meet' | 'hip'
 
 /** 一套配装算出来的实战参数（scripts/build_loadouts.py 生成） */
 export interface VariantStats {
@@ -164,6 +169,8 @@ export interface TtkResult {
   total: number
   rate: number
   estimated: boolean // 自定义概率 / 霰弹枪按期望或全弹丸估算
+  /** 一个弹匣内打不死（需要开火的发数超过弹匣，或 300 发也打不死）：不参与排名，页面显示“一匣打不死” */
+  noKill: boolean
 }
 
 export interface Ranked {
@@ -190,8 +197,10 @@ export interface RankResponse {
   seq: number
   ranked: Ranked[]
   excluded: number
+  /** 被剔除的里有几把是一个弹匣内打不死 */
+  noKill: number
   /** 每把枪（含被门槛排除的）在当前条件下选用的候选序号 */
   picks: Record<string, number>
-  curves: { d: number; [id: string]: number }[]
+  curves: { d: number; [id: string]: number | null }[]
   ms: number
 }

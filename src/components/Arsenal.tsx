@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { CLS, CLS_COLOR, ROLES, fx, ms } from '../constants'
 import { computeTtk } from '../engine/ttk'
-import { panelKind } from '../engine/loadout'
+import { panelKind, playOf } from '../engine/loadout'
 import type { Loadouts, Settings, TtkResult, Variant, Weapon } from '../types'
 import { BuildLine } from './Build'
-import { BuildToggle } from './ControlPanel'
+import { MainBar } from './ControlPanel'
 
 export interface ArsenalRow {
   /** 当前选用的那一套（满改或裸枪） */
@@ -46,7 +46,7 @@ const COLS: Col[] = [
   { k: 'mag', l: '弹匣', get: (r) => r.w.mag, show: (r) => (r.w.mag == null ? '—' : `${r.w.mag}`), diff: ({ w }) => w.mag, desc: true },
   { k: 'ads', l: '开镜', get: (r) => r.v?.adsMs ?? null, show: (r) => (r.v ? `${r.v.adsMs}ms` : '—'), diff: ({ v }) => v?.adsMs ?? null },
   { k: 'btk', l: '致死枪数', get: (r) => r.t.btk, show: (r) => `${r.t.btk}` },
-  { k: 'ttk', l: '实战 TTK', get: (r) => r.t.total, show: (r) => `${ms(r.t.total)}ms` },
+  { k: 'ttk', l: '实战 TTK', get: (r) => (r.t.noKill ? null : r.t.total), show: (r) => (r.t.noKill ? '一匣打不死' : `${ms(r.t.total)}ms`) },
   { k: 'rank', l: '综合排名', get: (r) => r.rank, show: (r) => (r.rank == null ? '—' : `#${r.rank + 1}`) },
 ]
 const SORTS: [Key, string][] = [['cls', '分类'], ['ttk', 'TTK'], ['rank', '排名'], ['dmg', '伤害'], ['rpm', '射速'], ['range', '射程'], ['vel', '初速'], ['mag', '弹匣'], ['ads', '开镜']]
@@ -56,7 +56,8 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
   const [cls, setCls] = useState('')
   const [role, setRole] = useState('')
   const [sort, setSort] = useState<{ k: Key; desc: boolean }>({ k: 'cls', desc: false })
-  const full = s.build === 'full'
+  const full = s.build === 'full' && !!items
+  const kind = panelKind(playOf(s))
 
   const list = useMemo(() => {
     const all: Item[] = rows.map((r) => ({ ...r, t: computeTtk(r.w, s.distance, s.hp, s.hit, s.dist, s.acc) }))
@@ -86,34 +87,25 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="card p-3 sm:p-4 grid gap-3 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-center md:gap-6">
-        <BuildToggle s={s} set={set} />
-        <label className="grid grid-cols-[auto_minmax(0,1fr)_3.4em] items-center gap-3">
-          <span className="text-sm text-mute">交火距离</span>
-          <input type="range" min={0} max={100} value={s.distance} onChange={(e) => set({ distance: +e.target.value })} />
-          <span className="num text-2xl text-right">{s.distance}m</span>
-        </label>
-        <p className="text-xs text-mute md:col-span-2 -mt-1">
-          数值是{full ? `每把枪在当前条件下“理论最强”那套满改配装（握把、护木片等全往${s.aim === 'ads' ? '开镜' : '腰射'}一个方向堆，不代表实战综合最强）` : '裸枪（默认配件）'}的；TTK 按 {s.scene === 'meet' && items ? '遭遇战（含开镜时间）' : '架枪（不含开镜时间）'} · {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
-          {full && <> 标<span className="text-acc">橙色</span>的数值是满改后跟裸枪不一样的（鼠标停留可看裸枪数值）。</>}
-        </p>
-      </div>
+      <MainBar s={s} set={set} hasLo={!!items} extra={
+        <> TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，这些在“算枪排名”里改。{full && <>标<span className="text-acc">橙色</span>的是满改后跟裸枪不一样的数值（鼠标停留看裸枪）。</>}</>
+      } />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm text-mute w-9 shrink-0">分类</span>
-          <button className="chip" aria-pressed={!cls} onClick={() => setCls('')}>全部 <span className="opacity-60 num">{rows.length}</span></button>
+          <button className="chip !min-h-[36px] !px-2.5" aria-pressed={!cls} onClick={() => setCls('')}>全部 <span className="opacity-60 num">{rows.length}</span></button>
           {CLS.map((c) => (
-            <button key={c} className="chip" aria-pressed={cls === c} onClick={() => setCls(cls === c ? '' : c)}>
+            <button key={c} className="chip !min-h-[36px] !px-2.5" aria-pressed={cls === c} onClick={() => setCls(cls === c ? '' : c)}>
               <span className="dot" style={{ background: CLS_COLOR[c] }} />{c}<span className="opacity-60 num">{count(c)}</span>
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm text-mute w-9 shrink-0">兵种</span>
-          <button className="chip" aria-pressed={!role} onClick={() => setRole('')}>全部</button>
+          <button className="chip !min-h-[36px] !px-2.5" aria-pressed={!role} onClick={() => setRole('')}>全部</button>
           {ROLES.map((r) => (
-            <button key={r} className="chip" aria-pressed={role === r} onClick={() => setRole(role === r ? '' : r)}>{r}</button>
+            <button key={r} className="chip !min-h-[36px] !px-2.5" aria-pressed={role === r} onClick={() => setRole(role === r ? '' : r)}>{r}</button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 md:hidden">
@@ -147,7 +139,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                   <button className="font-bold text-left hover:text-acc underline-offset-4 hover:underline" onClick={() => open(r.w.id)}>{r.w.name}</button>
                   {full && r.v && items && (
                     <div className="text-xs text-mute truncate mt-0.5" title={r.v.build.filter((p) => p[2]).map((p) => items[p[1]]?.[0]).join(' + ')}>
-                      <BuildLine v={r.v} items={items} kind={panelKind(s.aim, s.scene === 'meet')} />
+                      <BuildLine v={r.v} items={items} kind={kind} />
                     </div>
                   )}
                 </td>
@@ -156,7 +148,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                 {COLS.map((c) => {
                   const x = cell(c, r)
                   return (
-                    <td key={c.k} title={x.title} className={`px-2 py-2 text-right num text-base whitespace-nowrap ${x.changed ? 'text-acc font-semibold' : ''} ${c.k === 'ttk' ? 'font-semibold' : ''} ${c.k === 'rank' && r.rank != null && r.rank < 5 ? 'text-acc' : ''}`}>
+                    <td key={c.k} title={x.title} className={`px-2 py-2 text-right num text-base whitespace-nowrap ${x.changed ? 'text-acc font-semibold' : ''} ${c.k === 'ttk' ? (r.t.noKill ? 'text-mute text-sm' : 'font-semibold') : ''} ${c.k === 'rank' && r.rank != null && r.rank < 5 ? 'text-acc' : ''}`}>
                       {x.text}
                     </td>
                   )
@@ -178,8 +170,10 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                   <span className="text-xs text-mute inline-flex items-center gap-1.5"><span className="dot" style={{ background: CLS_COLOR[r.w.cls] }} />{r.w.cls}{r.w.role && ` · ${r.w.role}`}</span>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="num text-2xl leading-none text-acc">{ms(r.t.total)}<small className="text-xs text-mute ml-0.5">ms</small></div>
-                  <div className="text-[11px] text-mute">{r.t.btk} 枪 · {r.rank == null ? '未入榜' : `排名 #${r.rank + 1}`}</div>
+                  {r.t.noKill
+                    ? <div className="text-base leading-tight text-mute font-bold">一匣打不死</div>
+                    : <div className="num text-2xl leading-none text-acc">{ms(r.t.total)}<small className="text-xs text-mute ml-0.5">ms</small></div>}
+                  <div className="text-[11px] text-mute">{r.t.noKill ? `需 ${r.t.shots} 发` : `${r.t.btk} 枪`} · {r.rank == null ? '未入榜' : `排名 #${r.rank + 1}`}</div>
                 </div>
               </div>
               <dl className="grid grid-cols-3 gap-x-2 gap-y-1 mt-2">
@@ -194,7 +188,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                 })}
               </dl>
               {full && r.v && items && (
-                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} kind={panelKind(s.aim, s.scene === 'meet')} /></div>
+                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} kind={kind} /></div>
               )}
             </button>
           </li>

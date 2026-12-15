@@ -9,7 +9,7 @@ export const TOP_N = 5
 export function rank(req: RankRequest): RankResponse {
   const t0 = performance.now()
   const { cands, settings: s } = req
-  const { ranked, excluded, picks } = scoreAll(cands, s)
+  const { ranked, excluded, noKill, picks } = scoreAll(cands, s)
 
   // 每把枪在当前条件下选用的那一套
   const pickOf: Record<string, number> = {}
@@ -26,9 +26,9 @@ export function rank(req: RankRequest): RankResponse {
     return w ? [[id, ttkCurve(w, s.hp, s.hit, s.dist, s.acc, CURVE_MAX)] as const] : []
   })
   const curves = Array.from({ length: CURVE_MAX + 1 }, (_, d) => {
-    const row: { d: number; [id: string]: number } = { d }
+    const row: { d: number; [id: string]: number | null } = { d }
     for (const [id, c] of series) row[id] = c[d]
     return row
   })
-  return { seq: req.seq, ranked, excluded, picks: pickOf, curves, ms: performance.now() - t0 }
+  return { seq: req.seq, ranked, excluded, noKill, picks: pickOf, curves, ms: performance.now() - t0 }
 }

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
 import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
 import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
-import { AIM_LABEL, SCENE_DESC, panelRule } from '../engine/loadout'
-import { AimToggle } from './ControlPanel'
+import { PLAY_LABEL, panelRule, playOf } from '../engine/loadout'
+import type { Play } from '../types'
+import { PlayToggle } from './ControlPanel'
 import { Breakdown } from './TopCards'
 import { TtkFormula } from './Formula'
 import { TtkChart } from './Charts'
@@ -27,6 +28,13 @@ interface Props {
   inCompare: boolean
   toggleCompare: () => void
   onClose: () => void
+}
+
+/** 各打法下“理论最强”配法的代价 */
+const TRADEOFF: Record<Play, string> = {
+  hold: '腰射精度、操控速度会下降，开镜变慢',
+  meet: '先保开镜最快，后坐力控制、据枪稳定性可能下降',
+  hip: '后坐力控制、据枪稳定性会下降',
 }
 
 const PARTS: [keyof Weapon['mult'], string][] = [
@@ -56,7 +64,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
 
   const t = computeTtk(w, s.distance, s.hp, s.hit, s.dist, s.acc)
   const tb = computeTtk(bare.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
-  const meet = w.preMs != null
+  const play = playOf(s)
   // 方案标签：选中的放最前，其余按当前 TTK 从快到慢；太多时先显示 6 个
   const tabs = useMemo(() => {
     const tt = list.map((c, i) => ({ i, t: computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc).total }))
@@ -78,6 +86,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
     ...(full ? [{ key: 'bare', name: '裸枪·纯打胸口', color: '#a2a7a1', dashed: true }] : []),
   ]
   const rate = rateAt(w, s.distance)
+  const falloff = w.falloff.filter((f) => f.to == null || f.to > f.from)
   const hits = pelletsHit(w, s.distance)
   const maxMult = Math.max(...PARTS.map(([k]) => w.mult[k]))
 
@@ -113,7 +122,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl font-black leading-tight">
               {w.name}
-              <span className={`tag align-middle ml-2 ${full ? 'bg-acc text-white' : 'bg-soft text-mute'}`}>{full ? `满改 · ${AIM_LABEL[s.aim]}` : '裸枪'}</span>
+              <span className={`tag align-middle ml-2 ${full ? 'bg-acc text-white' : 'bg-soft text-mute'}`}>{full ? '满改' : '裸枪'} · {PLAY_LABEL[play]}</span>
             </h2>
             <p className="text-sm text-mute flex items-center gap-1.5 flex-wrap">
               <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />{w.cls}{w.role && ` · ${w.role}`}
@@ -129,14 +138,16 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
           <section>
             <div className="flex gap-6 items-end flex-wrap">
               <div>
-                <div className="num text-5xl leading-none text-acc">{ms(t.total)}<small className="text-lg text-mute ml-1">ms</small></div>
-                <div className="text-xs text-mute">{s.distance}m {full ? '满改' : '裸枪'}{meet ? '遭遇战' : '架枪'}实战 TTK{t.estimated ? '（估算）' : ''}</div>
+                {t.noKill
+                  ? <div className="text-3xl leading-none font-black text-mute">一匣打不死</div>
+                  : <div className="num text-5xl leading-none text-acc">{ms(t.total)}<small className="text-lg text-mute ml-1">ms</small></div>}
+                <div className="text-xs text-mute">{s.distance}m {full ? '满改' : '裸枪'} · {PLAY_LABEL[play]} · 实战 TTK{t.estimated ? '（估算）' : ''}</div>
               </div>
               <div>
                 <div className="num text-5xl leading-none">{t.btk}<small className="text-lg text-mute ml-1">枪</small></div>
                 <div className="text-xs text-mute">致死枪数 · 命中率 {s.acc}% 需开火 {t.shots} 发 · 衰减 {Math.round(rate * 100)}%</div>
               </div>
-              {full && (
+              {full && !t.noKill && !tb.noKill && (
                 <div>
                   <div className="num text-3xl leading-none text-mute">{ms(tb.total)}<small className="text-base ml-1">ms</small></div>
                   <div className="text-xs text-mute">
@@ -145,7 +156,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
             </div>
-            <div className="mt-3"><Breakdown t={t} /></div>
+            {!t.noKill && <div className="mt-3"><Breakdown t={t} /></div>}
             <div className="mt-3"><TtkFormula w={w} t={t} s={s} adsMs={v?.adsMs ?? bare.v?.adsMs} /></div>
           </section>
 
@@ -153,15 +164,14 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
             <section className="grid gap-4">
               <div>
                 <h3 className="font-bold">满改配装</h3>
-                <div className="my-2 max-w-[360px]"><AimToggle s={s} set={set} /></div>
-                <p className="text-xs text-mute mt-0.5">
+                <div className="my-2 max-w-[420px]"><PlayToggle s={s} set={set} /></div>
+                <p className="text-sm text-mute">
                   {list.length > 1
-                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣、开镜速度各有侧重），按当前场景、距离、命中和权重算分最高的是方案 ${pick + 1}，标为“理论最强”。点其他方案可以看它怎么配。`
+                    ? `${list.length} 套不同取舍的满改（射程、射速、弹匣、开镜速度各有侧重），按当前打法、距离、命中和权重算分最高的是方案 ${pick + 1}（理论最强），点其他方案看怎么配。`
                     : '只有这一套对 TTK 最有利的配法。'}
-                  {' '}{SCENE_DESC[meet ? 'meet' : 'hold']}。
                 </p>
-                <p className="text-xs text-mute mt-1 border-l-2 border-acc pl-2">
-                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件{meet ? `先全部换成开镜最快的，再往${AIM_LABEL[s.aim]}方向挑（后坐力控制、据枪稳定性可能会下降）` : `全部往${AIM_LABEL[s.aim]}一个方向堆（${s.aim === 'ads' ? '腰射精度、操控速度会明显下降，开镜明显变慢' : '后坐力控制、据枪稳定性会明显下降'}）`}，不代表实战综合最强。
+                <p className="text-xs text-mute mt-1.5 border-l-2 border-acc pl-2">
+                  “理论最强”只是数据上的极端：射速、命中率按设定打满，后坐力不影响命中；握把、枪托等按当前打法往一个方向挑（{TRADEOFF[play]}），不代表实战综合最强。
                 </p>
               </div>
               {list.length > 1 && (
@@ -183,7 +193,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
               <BuildList v={v!} items={lo!.items} />
-              <p className="text-xs text-mute -mt-2">标“加面板”的配件不影响 TTK，{panelRule(s.aim, meet)}。</p>
+              <p className="text-xs text-mute -mt-2">标“加面板”的配件不影响 TTK，{panelRule(play)}。</p>
               <div>
                 <h4 className="text-sm font-bold mb-1">参数变化（裸枪 → 这套）</h4>
                 <table className="w-full text-[15px]">
@@ -213,7 +223,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
               <p className="text-xs text-mute">
-                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 公式本身不分开镜还是腰射射击；遭遇战会算上这套配装的开镜时间，握把、枪托等先挑开镜最快的，所以遭遇战下开镜、腰射两种偏好的 TTK 通常一样，区别在后坐力、腰射精度这些手感。面板属性不直接参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
+                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。面板属性不直接参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
               </p>
             </section>
           ) : (
@@ -232,7 +242,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
           <section>
             <h3 className="font-bold mb-2">伤害衰减</h3>
             <div className="flex h-9 border border-line">
-              {w.falloff.map((f, i) => {
+              {falloff.map((f, i) => {
                 const to = Math.min(100, f.to == null ? 100 : f.to)
                 if (f.from >= 100) return null
                 return (
@@ -249,7 +259,8 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
             </div>
             <div className="flex justify-between text-xs text-mute num mt-1"><span>0m</span><span>50m</span><span>100m</span></div>
             <p className="text-sm text-mute mt-1">
-              {w.falloff.map((f) => `${fx(f.from)}–${f.to == null ? '∞' : fx(f.to)}m ${Math.round(f.rate * 100)}%`).join(' · ')}
+              {falloff.map((f) => `${fx(f.from)}–${f.to == null ? '∞' : fx(f.to)}m ${Math.round(f.rate * 100)}%`).join(' · ')}
+              {falloff.some((f, i) => i > 0 && f.rate > falloff[i - 1].rate) && '（近距离伤害反而更低，数据如此）'}
             </p>
           </section>
 

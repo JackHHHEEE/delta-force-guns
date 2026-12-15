@@ -5,6 +5,7 @@ import { computeTtk, firingMs, firingTerms, rateAt, ttkParts } from '../src/engi
 import { rank } from '../src/engine/rank'
 import { aimScore, applyVariant, buildCands, forAim, sideOf } from '../src/engine/loadout'
 import { MEET_KEY } from '../src/types'
+import { PLAY_SETTINGS, playOf } from '../src/engine/loadout'
 
 const data: Dataset = JSON.parse(readFileSync(new URL('../public/data/weapons_mp.json', import.meta.url), 'utf8'))
 const byId = new Map(data.weapons.map((w) => [w.id, w]))
@@ -120,33 +121,45 @@ const tMeet = computeTtk(m4bareMeet, 10, 100, 'chest', m4.mult)
 ok(tMeet.preMs === 302 && near(tMeet.total - tHold.total, 302) && near(tMeet.total, 302 + 300 + (10 / m4.vel) * 1000),
   `M4A1 裸枪 10m 遭遇战 TTK ${tMeet.total.toFixed(1)}ms = 开镜 302 + 击发 300 + 飞行 ${((10 / m4.vel) * 1000).toFixed(1)}`)
 // 遭遇战挑法：不影响 TTK 的配件先让开镜最快，开镜一样快再按偏好
-const loMeet = { ads: forAim(file, 'ads', true), hip: forAim(file, 'hip', true) }
+const loMeet = { ads: forAim(file, 'ads', true) }
 // 直接在原始文件上逐套比较（架枪会去掉只为遭遇战保留的取舍，按序号对不上）
 const allV = Object.entries(file.weapons).flatMap(([id, e]) => e.variants.map((v, j) => ({ name: byId.get(id)!.name, v, j })))
-const meetSlower = allV.flatMap(({ name, v, j }) => (['ads', 'hip'] as const)
-  .filter((a) => sideOf(v, MEET_KEY[a], a).adsMs > Math.min(v.ads.adsMs, v.hip.adsMs)).map((a) => `${name} 方案${j + 1}（${a}）`))
-ok(!meetSlower.length, `遭遇战挑法的开镜时间不比开镜、腰射挑法慢（全部 ${allV.length} 套 × 2 种偏好）${meetSlower.length ? `：${meetSlower.slice(0, 5).join('、')}` : ''}`)
+const meetSlower = allV.filter(({ v }) => sideOf(v, MEET_KEY.ads, 'ads').adsMs > Math.min(v.ads.adsMs, v.hip.adsMs)).map(({ name, j }) => `${name} 方案${j + 1}`)
+ok(!meetSlower.length, `遭遇战挑法的开镜时间不比开镜、腰射挑法慢（全部 ${allV.length} 套）${meetSlower.length ? `：${meetSlower.slice(0, 5).join('、')}` : ''}`)
 // 注：同一套射击参数可能由不同配件凑出（如两种 30 发弹匣、TTK 效果相同的消音器），各挑法会在这些等价件里按各自标准挑
 const meetOnly = allV.filter(({ v }) => v.meet).length
 ok(Object.values(lo.weapons).reduce((n, e) => n + e.variants.length, 0) === allV.length - meetOnly && Object.values(loMeet.ads.weapons).reduce((n, e) => n + e.variants.length, 0) === allV.length,
   `架枪用 ${allV.length - meetOnly} 套候选，遭遇战另加 ${meetOnly} 套只为遭遇战保留的开镜更快取舍`)
-const meetSet = (aim: 'ads' | 'hip') => buildCands(data.weapons, loMeet[aim], 'full', aim, true)
-const meetAds = meetSet('ads'), meetHip = meetSet('hip')
+const meetAds = buildCands(data.weapons, loMeet.ads, 'full', 'ads', true)
+// 腰射 = 腰射偏好 + 不算开镜时间
+const hipSet = buildCands(data.weapons, loHip, 'full', 'hip', false)
 ok(meetAds.every((list, i) => list.every((c, j) => c.w.preMs === loMeet.ads.weapons[data.weapons[i].id].variants[j].adsMs)), '遭遇战：每套候选都带上自己（遭遇战挑法）的开镜时间')
-const r10m = rank({ seq: 0, cands: meetHip, settings: { ...settings, distance: 10, aim: 'hip', scene: 'meet' }, curveIds: [] })
-const m4pick = loMeet.hip.weapons[m4.id].variants[r10m.picks[m4.id]]
-ok(m4pick.adsMs <= 200, `遭遇战 10m（腰射偏好）M4A1 选开镜 ${m4pick.adsMs}ms 的轻量配法（射程 ${m4pick.stats.range}m）`)
+const r10m = rank({ seq: 0, cands: meetAds, settings: { ...settings, distance: 10, scene: 'meet' }, curveIds: [] })
+const m4pick = loMeet.ads.weapons[m4.id].variants[r10m.picks[m4.id]]
+ok(m4pick.adsMs <= 200, `遭遇战 10m M4A1 选开镜 ${m4pick.adsMs}ms 的轻量配法（射程 ${m4pick.stats.range}m）`)
 const r35a = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'meet' }, curveIds: [] })
 const m4a = loMeet.ads.weapons[m4.id].variants[r35a.picks[m4.id]]
 console.log(`M4A1 35m 遭遇战（开镜偏好）：射程 ${m4a.stats.range}m、弹匣 ${m4a.stats.mag}、开镜 ${m4a.adsMs}ms（同一套按开镜挑 ${forAim(file, 'ads', true).weapons[m4.id].variants.length && file.weapons[m4.id].variants.find((v) => JSON.stringify(v.stats) === JSON.stringify(m4a.stats))!.ads.adsMs}ms）`)
 const r35m = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'meet' }, curveIds: [] })
-console.log('35m 遭遇战（开镜偏好）前 5：', r35m.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
-const r35h = rank({ seq: 0, cands: meetHip, settings: { ...settings, aim: 'hip', scene: 'meet' }, curveIds: [] })
-console.log('35m 遭遇战（腰射偏好）前 5：', r35h.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
+console.log('35m 遭遇战前 5：', r35m.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
+const r35h = rank({ seq: 0, cands: hipSet, settings: { ...settings, aim: 'hip', scene: 'hold' }, curveIds: [] })
+ok(r35h.ranked.every((r) => r.ttk.preMs === 0), '腰射不算开镜时间')
+console.log('35m 腰射前 5：', r35h.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms`).join('，'))
+// 打法只有三种：旧设置里的“腰射 + 遭遇战”归成遭遇战（开镜）
+ok(playOf({ aim: 'hip', scene: 'meet' }) === 'meet' && PLAY_SETTINGS.meet.aim === 'ads' && playOf(PLAY_SETTINGS.hip) === 'hip' && playOf(PLAY_SETTINGS.hold) === 'hold',
+  '打法 架枪 / 遭遇战 / 腰射 与内部设置一一对应，矛盾组合会被归一')
+// 一个弹匣内打不死：霰弹枪远距离、725 双管超过 2 发都算；复合弓弹匣 1 发（装填算在射击间隔里）不算
+const byName = (n: string) => data.weapons.find((w) => w.name === n)!
+const nk = (n: string, d: number, acc = 75) => computeTtk(bare[data.weapons.indexOf(byName(n))][0].w, d, 100, 'chest', dist, acc).noKill
+ok(nk('M1014霰弹枪', 35) && nk('725双管霰弹枪', 20) && !nk('725双管霰弹枪', 5, 100) && !nk('复合弓', 35) && !nk('M4A1', 100),
+  '一匣打不死：M1014 35m、725 双管 20m 是；725 双管 5m 全中、复合弓 35m、M4A1 100m 不是')
+const r35all = rank({ seq: 0, cands: full, settings: { ...settings, classes: [] }, curveIds: [] })
+ok(r35all.ranked.every((r) => !r.ttk.noKill) && r35all.noKill > 0, `35m 全分类排名：一匣打不死的 ${r35all.noKill} 把不入榜`)
+ok(rateAt(byName('R93'), 0) === 0.8 && rateAt(byName('R93'), 45) === 1, 'R93：长度为 0 的满伤段跳过，0m 起 80%，30~60m 100%')
 
 // 页面上的算式：各项整数加起来正好等于总 TTK；击发耗时按“间隔 × 个数”拆段后加起来等于 firingMs
 let formulaN = 0, partsBad = 0, termsBad = 0
-for (const set of [full, bare, meetAds, meetHip]) for (const list of set) for (const c of list) {
+for (const set of [full, bare, meetAds, hipSet]) for (const list of set) for (const c of list) {
   for (const d of [0, 7, 25, 35, 60, 100]) for (const hit of ['chest', 'oneHead', 'custom'] as const) for (const acc of [100, 75, 33]) {
     const t = computeTtk(c.w, d, 100, hit, dist, acc)
     const p = ttkParts(t)
@@ -157,7 +170,7 @@ for (const set of [full, bare, meetAds, meetHip]) for (const list of set) for (c
 }
 ok(!partsBad, `算式各项取整后加起来等于总 TTK（${formulaN} 组：全部候选 × 6 个距离 × 3 种命中 × 3 档命中率）${partsBad ? `，${partsBad} 组不等` : ''}`)
 ok(!termsBad, `击发耗时拆成“间隔 × 个数”后加起来等于逐发累计的结果${termsBad ? `，${termsBad} 组不等` : ''}`)
-const m4meet = meetHip[data.weapons.indexOf(m4)][r10m.picks[m4.id]].w
+const m4meet = meetAds[data.weapons.indexOf(m4)][r10m.picks[m4.id]].w
 const ex = computeTtk(m4meet, 10, 100, 'chest', dist, 75)
 const LBL = { pre: '开镜', trigger: '扳机', fire: '击发', travel: '飞行' }
 console.log(`算式示例（M4A1 遭遇战 10m 命中率 75%）：${ttkParts(ex).map((x) => `${LBL[x.k]} ${x.v}${x.k === 'fire' ? `（${ex.shots} 发）` : ''}`).join(' + ')} = ${Math.round(ex.total)} ms`)

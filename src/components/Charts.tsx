@@ -15,7 +15,7 @@ const axis = { fontSize: 12, fill: '#5f655f' }
 
 /** 距离-TTK 折线图：rows 形如 { d, [key]: ttk } */
 export function TtkChart({ rows, series, distance, height = 320 }: {
-  rows: Record<string, number>[]
+  rows: Record<string, number | null>[]
   series: Series[]
   distance: number
   height?: number

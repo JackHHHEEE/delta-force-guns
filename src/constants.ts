@@ -20,17 +20,17 @@ export interface Preset {
 
 export const PRESETS: Preset[] = [
   {
-    key: 'close', label: '贴脸冲锋', desc: '15m · 重 TTK 与续航', distance: 15,
+    key: 'close', label: '贴脸冲锋', desc: '15m · 重 TTK', distance: 15,
     weights: { ttk: 70, tolerance: 5, mag: 15, head: 10, ballistic: 0 },
     classes: [],
   },
   {
-    key: 'mid', label: '中距推进', desc: '35m · TTK 与距离容错均衡', distance: 35,
+    key: 'mid', label: '中距推进', desc: '35m · 均衡', distance: 35,
     weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 },
     classes: CLS.filter((c) => c !== '霰弹枪'),
   },
   {
-    key: 'far', label: '远距架点', desc: '65m · 重距离容错与弹道', distance: 65,
+    key: 'far', label: '远距架点', desc: '65m · 重容错', distance: 65,
     weights: { ttk: 50, tolerance: 25, mag: 5, head: 10, ballistic: 10 },
     classes: ['突击步枪', '轻机枪', '射手步枪', '狙击步枪'],
   },
