@@ -60,7 +60,7 @@ export function TtkFormula({ w, t, s, adsMs }: { w: Weapon; t: TtkResult; s: Set
     [
       '开镜时间',
       meet
-        ? t.preMs > 0 ? `${msx(t.preMs)}：这套配装从举枪到完全开镜（按 dfttk 的操控速度曲线换算）` : '没有这把枪的开镜数据，按 0 计'
+        ? t.preMs > 0 ? `${msx(t.preMs)}：这套配装从举枪到完全开镜（按 dfttk 的操控速度曲线换算；握把、枪托等已先挑开镜最快的）` : '没有这把枪的开镜数据，按 0 计'
         : `架枪已经开好镜，不计${adsMs != null ? `（这套开镜要 ${adsMs} ms，切到遭遇战才算进去）` : ''}`,
     ],
     ['扳机延迟', `${msx(t.triggerMs)}${t.triggerMs > 0 ? '：扣下扳机到第一发出膛' : ''}`],

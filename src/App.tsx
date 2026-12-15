@@ -9,7 +9,7 @@ import { BuildLine } from './components/Build'
 import { TTK_FORMULA, TTK_TERMS } from './components/Formula'
 import { DEFAULT_SETTINGS, PRESETS, SERIES_COLORS, load, ms, save } from './constants'
 import { TOP_N } from './engine/rank'
-import { AIM_LABEL, buildCands, candidatesOf, forAim } from './engine/loadout'
+import { AIM_LABEL, buildCands, candidatesOf, forAim, panelKind } from './engine/loadout'
 import { useRanker } from './useRanker'
 import type { Dataset, LoadoutsFile, Settings, Weapon } from './types'
 
@@ -76,10 +76,10 @@ export default function App() {
 
   const weapons = useMemo(() => data?.weapons ?? [], [data])
   // 导入的数据可能改过数值，就不套用配装
-  const lo = useMemo(() => (loFile ? forAim(loFile, s.aim) : null), [loFile, s.aim])
+  const meet = s.scene === 'meet'
+  const lo = useMemo(() => (loFile ? forAim(loFile, s.aim, meet) : null), [loFile, s.aim, meet])
   const activeLo = imported ? null : lo
   const ready = !!data && (imported || loFile !== undefined)
-  const meet = s.scene === 'meet'
   const cands = useMemo(() => (ready ? buildCands(weapons, activeLo, s.build, s.aim, meet) : []), [ready, weapons, activeLo, s.build, s.aim, meet])
   const res = useRanker(cands, s, compare)
   const set = (patch: Partial<Settings>) => setS((p) => ({ ...p, ...patch }))
@@ -208,7 +208,7 @@ export default function App() {
                 {!res ? '正在计算…' : lead ? `${lead.name} ${mode}综合第一，实战 TTK ${ms(top[0].ttk.total)} ms` : '没有符合条件的武器'}
               </h2>
               {full && leadV && activeLo && (
-                <p className="mt-2 text-[15px]"><span className="text-mute mr-1.5">配法：</span><BuildLine v={leadV} items={activeLo.items} aim={s.aim} /></p>
+                <p className="mt-2 text-[15px]"><span className="text-mute mr-1.5">配法：</span><BuildLine v={leadV} items={activeLo.items} kind={panelKind(s.aim, meet)} /></p>
               )}
               <div className="mt-3 border-l-4 border-acc bg-soft/60 px-3 py-2">
                 <p className="font-bold text-[clamp(16px,1.6vw,19px)]">{TTK_FORMULA[meet && activeLo ? 'meet' : 'hold']}</p>
@@ -226,7 +226,7 @@ export default function App() {
             </section>
 
             <section>
-              <TopCards top={top} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} aim={s.aim} distance={s.distance} open={setOpenId} />
+              <TopCards top={top} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} kind={panelKind(s.aim, meet)} distance={s.distance} open={setOpenId} />
             </section>
 
             <section className="grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
@@ -246,7 +246,7 @@ export default function App() {
               <section>
                 <h2 className="text-[clamp(22px,2.6vw,30px)] font-black">完整排名</h2>
                 <p className="text-mute mt-1 mb-3">全部入榜武器的{mode}名次，点开看{full ? '配装明细、' : ''}衰减曲线和部位伤害。</p>
-                <RankList ranked={res.ranked} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} aim={s.aim} open={setOpenId} />
+                <RankList ranked={res.ranked} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} kind={panelKind(s.aim, meet)} open={setOpenId} />
               </section>
             )}
 
@@ -284,7 +284,7 @@ function Footer({ full, imported, restore, pick }: { full: boolean; imported: bo
         开火发数 = 致死枪数 ÷ 命中率，向上取整（打空的也要开）；击发耗时 = 第 1 发到最后一发之间的射击间隔之和，连发、前几发高射速、逐发变速都逐发累计；
         飞行时间 = 距离 ÷ 枪口初速；开镜时间按 dfttk 的操控速度曲线换算成这套配装的毫秒数。后坐力和散布不直接算进命中，由你设的命中率代替。每把枪详情里都有代入数字的逐项算式。
       </p>
-      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套，再加上开镜更快的几种取舍（遭遇战用）；排名时每把枪挑当前场景、距离、命中和权重下综合分最高的一套。不影响 TTK 的配件（握把、护木片、枪托等）按你选的偏好挑：开镜 = 后坐力控制、据枪稳定性各 1 份 + 操控速度半份，腰射 = 腰际射击精度、操控速度各 1 份 + 后坐力控制半份。瞄具不参与，战术设备开启后的属性不计；面板分不直接参与评分，只通过开镜时间影响遭遇战 TTK。{full ? '' : ' 当前是裸枪模式。'}</p>
+      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套，再加上开镜更快的几种取舍（遭遇战用）；排名时每把枪挑当前场景、距离、命中和权重下综合分最高的一套。不影响 TTK 的配件（握把、护木片、枪托等）按你选的偏好挑：开镜 = 后坐力控制、据枪稳定性各 1 份 + 操控速度半份，腰射 = 腰际射击精度、操控速度各 1 份 + 后坐力控制半份；遭遇战时这些配件先挑开镜最快的，开镜一样快再按偏好挑。瞄具不参与，战术设备开启后的属性不计；面板分不直接参与评分，只通过开镜时间影响遭遇战 TTK。{full ? '' : ' 当前是裸枪模式。'}</p>
       <p className="flex flex-wrap gap-3 items-center pt-1">
         <button className="underline underline-offset-4 min-h-[36px]" onClick={pick}>导入/更新 JSON 数据</button>
         {imported && <button className="underline underline-offset-4 min-h-[36px]" onClick={restore}>恢复内置数据</button>}

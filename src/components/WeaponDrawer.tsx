@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
 import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
 import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
-import { AIM_DESC, AIM_LABEL, SCENE_DESC } from '../engine/loadout'
+import { AIM_LABEL, SCENE_DESC, panelRule } from '../engine/loadout'
 import { AimToggle } from './ControlPanel'
 import { Breakdown } from './TopCards'
 import { TtkFormula } from './Formula'
@@ -161,7 +161,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                   {' '}{SCENE_DESC[meet ? 'meet' : 'hold']}。
                 </p>
                 <p className="text-xs text-mute mt-1 border-l-2 border-acc pl-2">
-                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件全部往{AIM_LABEL[s.aim]}一个方向堆（{s.aim === 'ads' ? '腰射精度、操控速度会明显下降，开镜明显变慢' : '后坐力控制、据枪稳定性会明显下降'}），不代表实战综合最强。
+                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件{meet ? `先全部换成开镜最快的，再往${AIM_LABEL[s.aim]}方向挑（后坐力控制、据枪稳定性可能会下降）` : `全部往${AIM_LABEL[s.aim]}一个方向堆（${s.aim === 'ads' ? '腰射精度、操控速度会明显下降，开镜明显变慢' : '后坐力控制、据枪稳定性会明显下降'}）`}，不代表实战综合最强。
                 </p>
               </div>
               {list.length > 1 && (
@@ -183,7 +183,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
               <BuildList v={v!} items={lo!.items} />
-              <p className="text-xs text-mute -mt-2">标“加面板”的配件不影响 TTK，按{AIM_LABEL[s.aim]}优先挑：{AIM_DESC[s.aim]}。</p>
+              <p className="text-xs text-mute -mt-2">标“加面板”的配件不影响 TTK，{panelRule(s.aim, meet)}。</p>
               <div>
                 <h4 className="text-sm font-bold mb-1">参数变化（裸枪 → 这套）</h4>
                 <table className="w-full text-[15px]">
@@ -213,7 +213,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
               <p className="text-xs text-mute">
-                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 公式本身不分开镜还是腰射射击；遭遇战会算上这套配装的开镜时间，所以开镜、腰射两种挑法在遭遇战下 TTK 可能不同。面板属性不直接参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
+                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 公式本身不分开镜还是腰射射击；遭遇战会算上这套配装的开镜时间，握把、枪托等先挑开镜最快的，所以遭遇战下开镜、腰射两种偏好的 TTK 通常一样，区别在后坐力、腰射精度这些手感。面板属性不直接参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
               </p>
             </section>
           ) : (

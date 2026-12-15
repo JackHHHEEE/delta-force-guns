@@ -8,9 +8,10 @@
 1. 沿槽位树逐个槽位做动态规划：会影响 TTK 的修正（射程、初速、射速、扳机、伤害、弹匣……）
    合成“配装特征”，同一特征只留面板属性加权分最高的组合。加权分分两种偏好各算一遍：
    开镜 = 后坐力控制 + 据枪稳定性 + 半份操控速度，腰射 = 腰际射击精度 + 操控速度 + 半份后坐力控制。
+   遭遇战（TTK 含开镜时间）另算一遍：先让开镜最快，开镜一样快再按上面两种偏好挑。
    处理槽位联动（装上某枪管会强制换护木）、额外占用（一体套件占掉枪托等槽位）和枪管长度调校（取初速最高）。
 2. 每个特征用 dfttk_engine 精确算出实战参数，再去掉被全面压制的组合
-   （射程、初速、射速、扳机、弹匣都不比另一套好，开镜也不比它快）。
+   （射程、初速、射速、扳机、弹匣都不比另一套好；遭遇战另外保留开镜更快的取舍）。
 3. 网页在当前距离、命中、权重下从这些候选里挑综合分最高的一套，就是“满改”。
 
 瞄具（瞄准镜、侧瞄具等）按个人习惯选，不参与搜索；战术设备开启后才生效的属性不计入。
@@ -46,6 +47,26 @@ AIMS = {
     "ads": {"3": 1.01, "6": 1, "5": 0.51, "4": 0},
     "hip": {"4": 1.01, "5": 1, "3": 0.51, "6": 0},
 }
+# 遭遇战：TTK 含开镜时间，不影响 TTK 的配件先让开镜最快，开镜一样快再按开镜/腰射偏好挑
+MEET = {"ads": "meetAds", "hip": "meetHip"}
+# 开镜时间 = 曲线(操控速度主属性) × (1 + Σ开镜时间 Mult_A)；69 把枪的曲线都随操控单调下降，
+# 配件对它的影响只有这两种（操控主属性 Addend、开镜时间 Mult_A）
+HANDLING = "WeaponMainAttribute.MainAttrValues.5"
+ADS_T = "GAiming_ADSTime"
+
+
+def add(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+def better(a, b):
+    """分数元组按字典序比较：a 是否明显优于 b"""
+    for x, y in zip(a, b):
+        if x > y + 1e-9:
+            return True
+        if x < y - 1e-9:
+            return False
+    return False
 
 names = load("locales", "zh-CN", "items.json")["items"]
 socket_names = load("locales", "zh-CN", "sockets.json")["sockets"]
@@ -92,9 +113,14 @@ def key_of(sig):
 
 
 class Search:
-    def __init__(self, wd, weights):
+    """fast=False：同一配装特征留面板加权分最高的组合。
+    fast=True（遭遇战）：开镜时间 Mult_A 也算进特征，同一特征先比操控主属性（越高开镜越快），再比面板加权分。"""
+
+    def __init__(self, wd, weights, fast=False):
         self.wd = wd
         self.weights = weights
+        self.fast = fast
+        self.zero = (0.0, 0.0) if fast else (0.0,)
         wid = wd.id
         # 选配包（selection）只列影响伤害计算的配件，这里用核心包的完整槽位与联动规则
         asm = wd.core["assembly"]
@@ -121,11 +147,16 @@ class Search:
         """配件对“配装特征”和面板分的贡献。"""
         if iid in self._contrib:
             return self._contrib[iid]
-        sig, panel = {}, 0.0
+        sig, panel, handling = {}, 0.0, 0.0
         for o in self.wd.part_ops(iid):
             t, m, v = o["target"], o.get("modifier"), o.get("value")
             if t.startswith("DisplayAttrValues.") and t.rsplit(".", 1)[1] in PANEL and m == "Addend":
                 panel += self.weights.get(t.rsplit(".", 1)[1], 0) * float(v)
+            if self.fast and o.get("operation") == "StaticAttributeModify":
+                if t == HANDLING and m == "Addend":
+                    handling += float(v)
+                elif t == ADS_T and m == "Mult_A" and float(v) != 0:
+                    sig = merge_sig(sig, {("Mult_A", ADS_T): float(v)})
             if t not in REL:
                 continue
             if m in ("Addend", "Mult_A"):
@@ -144,7 +175,7 @@ class Search:
         if tune:
             gain = sum(o["value"] for o in self.wd.tune_ops(iid, tune) if o["target"] == "GBullet_Velocity")
             sig = merge_sig(sig, {("TUNE", "vel"): gain})
-        self._contrib[iid] = (sig, panel, tune)
+        self._contrib[iid] = (sig, (handling, panel) if self.fast else (panel,), tune)
         return self._contrib[iid]
 
     def options(self, sock, ancestors):
@@ -187,7 +218,7 @@ class Search:
         """依次决定同一宿主下的一组槽位。
         状态：(被占用的槽位, 被强制指定的槽位→配件, 配装特征) → (面板分, 配装, 特征)"""
         socks = self._order(socks)
-        empty = (0.0, (), {})
+        empty = (self.zero, (), {})
         states = {(frozenset(), frozenset(), ()): empty}
         for s in socks:
             sid = s["socketId"]
@@ -200,8 +231,8 @@ class Search:
                 for (b2, f2, _), (p2, build2, sig2) in choices:
                     nsig = merge_sig(sigd, sig2)
                     k = (blk | b2, frc | f2, key_of(nsig))
-                    val = (pan + p2, build + build2, nsig)
-                    if k not in nxt or val[0] > nxt[k][0] + 1e-9:
+                    val = (add(pan, p2), build + build2, nsig)
+                    if k not in nxt or better(val[0], nxt[k][0]):
                         nxt[k] = val
             states = nxt
         return states
@@ -239,23 +270,23 @@ class Search:
         res = {}
         for iid in opts:
             if iid is None:
-                cand = {(frozenset(), frozenset(), ()): (0.0, (), {})}
+                cand = {(frozenset(), frozenset(), ()): (self.zero, (), {})}
             else:
                 sig, pan, tune = self.contrib(iid)
                 blocked = frozenset(self.occupy.get(iid, set()))
                 frc = frozenset((tsid, alts[0]) for tsid, alts in self.companions(iid, siblings))
                 build = ((name, iid, tuple(sorted(tune.items()))),)
                 children = list(self.sockets_of(iid))
-                kids = self.solve_list(children, ancestors + (iid,)) if children else {(frozenset(), frozenset(), ()): (0.0, (), {})}
+                kids = self.solve_list(children, ancestors + (iid,)) if children else {(frozenset(), frozenset(), ()): (self.zero, (), {})}
                 cand = {}
                 for _, (p2, build2, sig2) in kids.items():
                     nsig = merge_sig(sig, sig2)
                     k = (blocked, frc, key_of(nsig))
-                    val = (pan + p2, build + build2, nsig)
-                    if k not in cand or val[0] > cand[k][0]:
+                    val = (add(pan, p2), build + build2, nsig)
+                    if k not in cand or better(val[0], cand[k][0]):
                         cand[k] = val
             for k, v in cand.items():
-                if k not in res or v[0] > res[k][0] + 1e-9:
+                if k not in res or better(v[0], res[k][0]):
                     res[k] = v
         self._memo[mk] = res
         return res
@@ -363,16 +394,20 @@ def main():
     for wid in order:
         wd = WeaponData(wid)
         kept_by_aim = {}
-        for aim, weights in AIMS.items():
-            s = Search(wd, weights)
+        jobs = [(aim, weights, False) for aim, weights in AIMS.items()] + [(MEET[aim], weights, True) for aim, weights in AIMS.items()]
+        for aim, weights, fast in jobs:
+            s = Search(wd, weights, fast)
+            if not fast:
+                s_plain = s  # part() 判断“是否影响 TTK”用普通搜索的特征
             cands = []
             for _, build, _ in s.run():
                 mounted = [iid for _, iid, _ in build]
                 tunes = {iid: dict(t) for _, iid, t in build if t}
                 st = wd.compute(mounted, tunes)
                 panel = sum(weights.get(k, 0) * st["panelRaw"][k] for k in PANEL)
-                cands.append((st, panel, build))
-            # 去掉被全面压制的组合；伤害/弹丸/倍率不同的分组比较。同一组 TTK 参数取面板加权分最高的配件
+                # 遭遇战先比开镜时间（越短越好），再比面板加权分
+                cands.append((st, (-st["adsSec"], panel) if fast else (panel,), build))
+            # 去掉被全面压制的组合；伤害/弹丸/倍率不同的分组比较。同一组 TTK 参数取分数最高的配件
             groups = {}
             for c in cands:
                 g = (round(c[0]["dmg"], 6), tuple(sorted(c[0]["mult"].items())), c[0]["pellets"], c[0]["mech"]["type"])
@@ -381,30 +416,37 @@ def main():
             for g, cs in groups.items():
                 for c in cs:
                     k = (g, tuple(round(x, 6) for x in perf(c[0])))
-                    if k not in uniq or c[1] > uniq[k][1] + 1e-9:
+                    if k not in uniq or better(c[1], uniq[k][1]):
                         uniq[k] = c
             kept_by_aim[aim] = uniq
         ads, hip = kept_by_aim["ads"], kept_by_aim["hip"]
-        if set(ads) != set(hip):
-            print("  ！开镜/腰射候选的 TTK 参数不一致：", names.get(wid, wid))
+        meet = {a: kept_by_aim[MEET[a]] for a in AIMS}
+        if not (set(ads) == set(hip) == set(meet["ads"]) == set(meet["hip"])):
+            print("  ！各偏好候选的 TTK 参数不一致：", names.get(wid, wid))
         # 去掉被全面压制的组合（伤害/弹丸/倍率相同的才比较）：
         # 1. 射程、初速、扳机、弹匣、射速都不比另一套好
-        # 2. 遭遇战 TTK 含开镜时间：再按某一种偏好下的开镜时间补上开镜更快的轻量配法，这部分不比弹匣
+        # 2. 遭遇战 TTK 含开镜时间：再按遭遇战挑法（开镜最快）的开镜时间补上开镜更快的轻量配法，这部分不比弹匣
         #    （弹匣只影响续航分，大弹匣通常拖慢开镜）
+        # 3. 按开镜/腰射挑法的开镜时间补上的那几套也留着；只因第 2 条才留下的标 meet=1，架枪时不参与。
+        #    综合分里的“距离容错”不随射击参数单调，多出的候选在架枪时偶尔会胜出，这样架枪结果和以前完全一样
         def front(vec):
             return {k for k in ads if not any(k2[0] == k[0] and dominated(vec[k], vec[k2]) for k2 in ads if k2 != k)}
         no_mag = lambda k: [x for i, x in enumerate(k[1]) if i != MAG_AT]
         keep = front({k: list(k[1]) for k in ads})
         for side in (ads, hip):
             keep |= front({k: no_mag(k) + [-side.get(k, ads[k])[0]["adsMs"]] for k in ads})
-        ads = {k: c for k, c in ads.items() if k in keep}
-        bare_sel = bare_mounted(wd, s)
+        meet_only = set()
+        for side in meet.values():
+            meet_only |= front({k: no_mag(k) + [-side.get(k, ads[k])[0]["adsMs"]] for k in ads})
+        meet_only -= keep
+        ads = {k: c for k, c in ads.items() if k in keep or k in meet_only}
+        bare_sel = bare_mounted(wd, s_plain)
         bare = wd.compute([i for _, i in bare_sel])
 
         def part(n, i, t=()):
             used.add(i)
             # 第 3 项：这个配件是否改变 TTK 相关属性（1）还是只加面板（0）
-            return [n, i, 1 if s.contrib(i)[0] else 0] + ([tune_text(t)] if t else [])
+            return [n, i, 1 if s_plain.contrib(i)[0] else 0] + ([tune_text(t)] if t else [])
 
         def feel(st):
             # 开镜时间（毫秒）和后坐力倍率（相对裸枪：连射垂直、连射水平、单点垂直、单点水平，同 dfttk 保留两位）
@@ -418,7 +460,14 @@ def main():
 
         variants = []
         for k in sorted(ads, key=lambda k: (-ads[k][0]["rangeScale"], k[1])):
-            variants.append({"stats": stats_out(ads[k][0]), "ads": side(ads[k]), "hip": side(hip.get(k, ads[k]))})
+            v = {"stats": stats_out(ads[k][0]), "ads": side(ads[k]), "hip": side(hip.get(k, ads[k]))}
+            # 遭遇战挑法和已有的一样时只写名字，省体积
+            for a in AIMS:
+                m = side(meet[a].get(k, ads[k]))
+                v[MEET[a]] = next((n for n in ("ads", "hip", "meetAds") if n in v and v[n] == m), m)
+            if k in meet_only:
+                v["meet"] = 1
+            variants.append(v)
         out[wid] = {
             "bare": {"stats": stats_out(bare), "panel": [bare["panel"][k] for k in "23456"], **feel(bare),
                      "build": [part(n, i) for n, i in bare_sel if usable(i)]},
@@ -430,7 +479,7 @@ def main():
             "source": "dfttk.com 武器战斗包 / 选配包 / 配件分片（全面战场 mp），按 dfttk 网页的计算公式",
             "panel": ["射程", "后坐力控制", "腰际射击精度", "操控速度", "据枪稳定性"],
             "recoil": ["连射垂直后坐倍率", "连射水平后坐倍率", "单点垂直后坐倍率", "单点水平后坐倍率"],
-            "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的。瞄具不参与搜索，战术设备开启后的属性不计入。",
+            "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的；遭遇战（meetAds / meetHip）先取开镜最快，开镜一样快再按这两种偏好挑。瞄具不参与搜索，战术设备开启后的属性不计入。",
         },
         "items": {i: [names[i], (display.get(i) or {}).get("rarityId") or ""] for i in sorted(used)},
         "weapons": out,

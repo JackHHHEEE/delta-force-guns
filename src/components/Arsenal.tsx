@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CLS, CLS_COLOR, ROLES, fx, ms } from '../constants'
 import { computeTtk } from '../engine/ttk'
+import { panelKind } from '../engine/loadout'
 import type { Loadouts, Settings, TtkResult, Variant, Weapon } from '../types'
 import { BuildLine } from './Build'
 import { BuildToggle } from './ControlPanel'
@@ -146,7 +147,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                   <button className="font-bold text-left hover:text-acc underline-offset-4 hover:underline" onClick={() => open(r.w.id)}>{r.w.name}</button>
                   {full && r.v && items && (
                     <div className="text-xs text-mute truncate mt-0.5" title={r.v.build.filter((p) => p[2]).map((p) => items[p[1]]?.[0]).join(' + ')}>
-                      <BuildLine v={r.v} items={items} aim={s.aim} />
+                      <BuildLine v={r.v} items={items} kind={panelKind(s.aim, s.scene === 'meet')} />
                     </div>
                   )}
                 </td>
@@ -193,7 +194,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                 })}
               </dl>
               {full && r.v && items && (
-                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} aim={s.aim} /></div>
+                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} kind={panelKind(s.aim, s.scene === 'meet')} /></div>
               )}
             </button>
           </li>

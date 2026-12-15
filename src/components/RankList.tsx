@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
-import type { Aim, Loadouts, Ranked, Variant, Weapon } from '../types'
+import type { Loadouts, Ranked, Variant, Weapon } from '../types'
 import { BuildLine } from './Build'
 
 interface Props {
@@ -9,14 +9,15 @@ interface Props {
   variantOf: (id: string) => Variant | null
   items: Loadouts['items'] | null
   full: boolean
-  aim: Aim
+  /** 不影响 TTK 的配件叫法（开镜向 / 腰射向 / 快开镜向） */
+  kind: string
   open: (id: string) => void
 }
 
 const FOLD = 20
 
 /** 排名页：全部入榜武器的完整名次 */
-export default function RankList({ ranked, byId, variantOf, items, full, aim, open }: Props) {
+export default function RankList({ ranked, byId, variantOf, items, full, kind, open }: Props) {
   const [all, setAll] = useState(false)
   const list = all ? ranked : ranked.slice(0, FOLD)
   return (
@@ -35,7 +36,7 @@ export default function RankList({ ranked, byId, variantOf, items, full, aim, op
                     <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />
                     <span className="text-xs text-mute whitespace-nowrap">{w.cls}</span>
                   </span>
-                  {full && v && items && <span className="block text-xs text-mute truncate"><BuildLine v={v} items={items} aim={aim} /></span>}
+                  {full && v && items && <span className="block text-xs text-mute truncate"><BuildLine v={v} items={items} kind={kind} /></span>}
                 </span>
                 <span className="text-right whitespace-nowrap">
                   <span className="num text-xl">{ms(r.ttk.total)}<small className="text-xs text-mute ml-0.5">ms</small></span>

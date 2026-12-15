@@ -96,13 +96,24 @@ export interface Loadouts {
   weapons: Record<string, { bare: Variant; variants: Variant[] }>
 }
 
-/** public/data/loadouts_mp.json 原始格式：同一套 TTK 参数下，开镜和腰射各有一套配法 */
+/** 一种挑法下不影响 TTK 的配件怎么配 */
+export type Side = Feel & { panel: number[]; build: BuildPart[] }
+/** 遭遇战挑法：先让开镜最快，开镜一样快再按开镜 / 腰射偏好 */
+export type MeetKey = 'meetAds' | 'meetHip'
+export const MEET_KEY: Record<Aim, MeetKey> = { ads: 'meetAds', hip: 'meetHip' }
+
+/**
+ * public/data/loadouts_mp.json 原始格式：同一套 TTK 参数下，开镜、腰射、遭遇战（两种）各有一套配法。
+ * 遭遇战挑法和已有的一样时只写那一套的名字。
+ */
+export type FileVariant = LoadoutsFile['weapons'][string]['variants'][number]
 export interface LoadoutsFile {
   meta: Loadouts['meta']
   items: Loadouts['items']
   weapons: Record<string, {
     bare: Variant
-    variants: ({ stats: VariantStats } & Record<Aim, Feel & { panel: number[]; build: BuildPart[] }>)[]
+    /** meet = 1：只为遭遇战保留的开镜更快的取舍，架枪时不参与 */
+    variants: ({ stats: VariantStats; meet?: 1 } & Record<Aim, Side> & Partial<Record<MeetKey, Side | Aim | MeetKey>>)[]
   }>
 }
 

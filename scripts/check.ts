@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import type { Dataset, LoadoutsFile, Settings } from '../src/types'
 import { computeTtk, firingMs, firingTerms, rateAt, ttkParts } from '../src/engine/ttk'
 import { rank } from '../src/engine/rank'
-import { aimScore, applyVariant, buildCands, forAim } from '../src/engine/loadout'
+import { aimScore, applyVariant, buildCands, forAim, sideOf } from '../src/engine/loadout'
+import { MEET_KEY } from '../src/types'
 
 const data: Dataset = JSON.parse(readFileSync(new URL('../public/data/weapons_mp.json', import.meta.url), 'utf8'))
 const byId = new Map(data.weapons.map((w) => [w.id, w]))
@@ -118,12 +119,26 @@ const tHold = computeTtk(applyVariant(m4, m4lo.bare, m4lo.bare), 10, 100, 'chest
 const tMeet = computeTtk(m4bareMeet, 10, 100, 'chest', m4.mult)
 ok(tMeet.preMs === 302 && near(tMeet.total - tHold.total, 302) && near(tMeet.total, 302 + 300 + (10 / m4.vel) * 1000),
   `M4A1 裸枪 10m 遭遇战 TTK ${tMeet.total.toFixed(1)}ms = 开镜 302 + 击发 300 + 飞行 ${((10 / m4.vel) * 1000).toFixed(1)}`)
-const meetSet = (aim: 'ads' | 'hip') => buildCands(data.weapons, forAim(file, aim), 'full', aim, true)
+// 遭遇战挑法：不影响 TTK 的配件先让开镜最快，开镜一样快再按偏好
+const loMeet = { ads: forAim(file, 'ads', true), hip: forAim(file, 'hip', true) }
+// 直接在原始文件上逐套比较（架枪会去掉只为遭遇战保留的取舍，按序号对不上）
+const allV = Object.entries(file.weapons).flatMap(([id, e]) => e.variants.map((v, j) => ({ name: byId.get(id)!.name, v, j })))
+const meetSlower = allV.flatMap(({ name, v, j }) => (['ads', 'hip'] as const)
+  .filter((a) => sideOf(v, MEET_KEY[a], a).adsMs > Math.min(v.ads.adsMs, v.hip.adsMs)).map((a) => `${name} 方案${j + 1}（${a}）`))
+ok(!meetSlower.length, `遭遇战挑法的开镜时间不比开镜、腰射挑法慢（全部 ${allV.length} 套 × 2 种偏好）${meetSlower.length ? `：${meetSlower.slice(0, 5).join('、')}` : ''}`)
+// 注：同一套射击参数可能由不同配件凑出（如两种 30 发弹匣、TTK 效果相同的消音器），各挑法会在这些等价件里按各自标准挑
+const meetOnly = allV.filter(({ v }) => v.meet).length
+ok(Object.values(lo.weapons).reduce((n, e) => n + e.variants.length, 0) === allV.length - meetOnly && Object.values(loMeet.ads.weapons).reduce((n, e) => n + e.variants.length, 0) === allV.length,
+  `架枪用 ${allV.length - meetOnly} 套候选，遭遇战另加 ${meetOnly} 套只为遭遇战保留的开镜更快取舍`)
+const meetSet = (aim: 'ads' | 'hip') => buildCands(data.weapons, loMeet[aim], 'full', aim, true)
 const meetAds = meetSet('ads'), meetHip = meetSet('hip')
-ok(meetAds.every((list, i) => list.every((c, j) => c.w.preMs === lo.weapons[data.weapons[i].id].variants[j].adsMs)), '遭遇战：每套候选都带上自己的开镜时间')
+ok(meetAds.every((list, i) => list.every((c, j) => c.w.preMs === loMeet.ads.weapons[data.weapons[i].id].variants[j].adsMs)), '遭遇战：每套候选都带上自己（遭遇战挑法）的开镜时间')
 const r10m = rank({ seq: 0, cands: meetHip, settings: { ...settings, distance: 10, aim: 'hip', scene: 'meet' }, curveIds: [] })
-const m4pick = loHip.weapons[m4.id].variants[r10m.picks[m4.id]]
+const m4pick = loMeet.hip.weapons[m4.id].variants[r10m.picks[m4.id]]
 ok(m4pick.adsMs <= 200, `遭遇战 10m（腰射偏好）M4A1 选开镜 ${m4pick.adsMs}ms 的轻量配法（射程 ${m4pick.stats.range}m）`)
+const r35a = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'meet' }, curveIds: [] })
+const m4a = loMeet.ads.weapons[m4.id].variants[r35a.picks[m4.id]]
+console.log(`M4A1 35m 遭遇战（开镜偏好）：射程 ${m4a.stats.range}m、弹匣 ${m4a.stats.mag}、开镜 ${m4a.adsMs}ms（同一套按开镜挑 ${forAim(file, 'ads', true).weapons[m4.id].variants.length && file.weapons[m4.id].variants.find((v) => JSON.stringify(v.stats) === JSON.stringify(m4a.stats))!.ads.adsMs}ms）`)
 const r35m = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'meet' }, curveIds: [] })
 console.log('35m 遭遇战（开镜偏好）前 5：', r35m.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
 const r35h = rank({ seq: 0, cands: meetHip, settings: { ...settings, aim: 'hip', scene: 'meet' }, curveIds: [] })

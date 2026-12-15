@@ -1,5 +1,5 @@
 import { CLS, CLS_COLOR, PRESETS, ROLES } from '../constants'
-import { AIM_DESC, SCENE_DESC } from '../engine/loadout'
+import { AIM_DESC, SCENE_DESC, panelRule } from '../engine/loadout'
 import { DIMS, DIM_LABEL, type HitDist, type HitMode, type Settings } from '../types'
 
 interface Props {
@@ -48,7 +48,7 @@ export default function ControlPanel({ s, set, reset }: Props) {
         <BuildToggle s={s} set={set} />
         <p className="text-xs text-mute mt-1.5">
           {s.build === 'full'
-            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速、开镜速度等按 dfttk 公式算）。握把、护木片、枪托这些不影响射击参数的配件按偏好挑——${AIM_DESC[s.aim]}。`
+            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速、开镜速度等按 dfttk 公式算）。握把、护木片、枪托这些不影响射击参数的配件${panelRule(s.aim, s.scene === 'meet')}。`
             : '裸枪：只装默认配件。'}
           {' '}{SCENE_DESC[s.scene]}。
         </p>

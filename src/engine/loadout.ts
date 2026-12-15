@@ -1,4 +1,4 @@
-import type { Aim, BuildMode, BuildPart, Cand, Loadouts, LoadoutsFile, Scene, Variant, Weapon } from '../types'
+import { MEET_KEY, type Aim, type BuildMode, type BuildPart, type Cand, type FileVariant, type Loadouts, type LoadoutsFile, type MeetKey, type Scene, type Side, type Variant, type Weapon } from '../types'
 
 export const MODE_TEXT: Record<string, string> = { Auto: '全自动', Single: '半自动', Burst: '连发' }
 
@@ -16,7 +16,7 @@ export const AIM_LABEL: Record<Aim, string> = { ads: '开镜', hip: '腰射' }
 export const SCENE_LABEL: Record<Scene, string> = { hold: '架枪', meet: '遭遇战' }
 export const SCENE_DESC: Record<Scene, string> = {
   hold: '架枪：已经开好镜等人，TTK = 扳机延迟 + 击发 + 飞行',
-  meet: '遭遇战：突然遇敌先开镜再打，TTK = 开镜时间 + 扳机延迟 + 击发 + 飞行，开镜时间取这套配装的实际值',
+  meet: '遭遇战：突然遇敌先开镜再打，TTK = 开镜时间 + 扳机延迟 + 击发 + 飞行，开镜时间取这套配装的实际值；握把、枪托等配件先挑开镜最快的',
 }
 export const AIM_DESC: Record<Aim, string> = {
   ads: '后坐力控制、据枪稳定性各算 1 份，操控速度（影响开镜速度）算半份，腰射精度不算',
@@ -33,11 +33,31 @@ const AIM_WEIGHTS: Record<Aim, number[]> = {
 /** 综合分相同时按这个挑：当前偏好下的面板加权分 */
 export const aimScore = (v: Variant, aim: Aim) => v.panel.reduce((a, x, i) => a + x * AIM_WEIGHTS[aim][i], 0)
 
-/** 把原始文件按偏好展开成每把枪一组候选配装 */
-export function forAim(f: LoadoutsFile, aim: Aim): Loadouts {
+/** 不影响 TTK 的配件怎么挑（一句话） */
+export function panelRule(aim: Aim, meet: boolean): string {
+  return meet ? `遭遇战先挑开镜最快的，开镜一样快再按${AIM_LABEL[aim]}优先挑（${AIM_DESC[aim]}）` : `按${AIM_LABEL[aim]}优先挑：${AIM_DESC[aim]}`
+}
+/** 配法概括里“另 N 种 × 配件”的叫法 */
+export const panelKind = (aim: Aim, meet: boolean) => (meet ? '快开镜向' : `${AIM_LABEL[aim]}向`)
+
+/** 原始文件里一套配装在某种挑法下的配法（遭遇战挑法可能只写了另一种挑法的名字）；旧数据没有遭遇战挑法时退回 fallback */
+export function sideOf(v: FileVariant, key: Aim | MeetKey, fallback: Aim): Side {
+  let x: Side | Aim | MeetKey | undefined = v[key]
+  for (let i = 0; typeof x === 'string' && i < 3; i++) x = v[x]
+  return typeof x === 'object' && x ? x : v[fallback]
+}
+
+/**
+ * 把原始文件按偏好展开成每把枪一组候选配装。
+ * 遭遇战（meet）用遭遇战挑法：先让开镜最快，开镜一样快再按偏好；只为遭遇战保留的取舍（meet = 1）架枪时不参与。
+ */
+export function forAim(f: LoadoutsFile, aim: Aim, meet = false): Loadouts {
   const weapons: Loadouts['weapons'] = {}
   for (const [id, e] of Object.entries(f.weapons)) {
-    weapons[id] = { bare: e.bare, variants: e.variants.map((v) => ({ stats: v.stats, ...v[aim] })) }
+    weapons[id] = {
+      bare: e.bare,
+      variants: e.variants.filter((v) => meet || !v.meet).map((v) => ({ stats: v.stats, ...sideOf(v, meet ? MEET_KEY[aim] : aim, aim) })),
+    }
   }
   return { meta: f.meta, items: f.items, weapons }
 }
