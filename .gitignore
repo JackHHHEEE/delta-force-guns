@@ -4,3 +4,7 @@ dist/
 .DS_Store
 # 原始 Excel 只留在本地，仓库里只放清洗后的 public/data/weapons_mp.json
 raw_data/*.xlsx
+raw_data/dfttk/
+
+exports/
+__pycache__/

@@ -47,6 +47,17 @@ const ms = performance.now() - t0
 ok(ms < 1000, `全 69 把枪 × 101 个距离的排名 + Top5 曲线共耗时 ${ms.toFixed(0)}ms（< 1 秒）`)
 console.log('100m 时排名前 5：', last!.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.score.toFixed(1)}`).join('，'))
 
+const att = JSON.parse(readFileSync(new URL('../public/data/attachments_mp.json', import.meta.url), 'utf8')) as {
+  items: Record<string, [string, string, string]>
+  weapons: Record<string, { total: number; slots: { name: string; items: string[] }[] }>
+}
+ok(data.weapons.every((w) => att.weapons[w.id]?.total > 0), `配件表覆盖全部 ${data.weapons.length} 把枪，每把至少 1 件`)
+ok(Object.values(att.weapons).every((w) => w.slots.every((s) => s.items.every((i) => att.items[i]))), '配件表里引用的配件都有名称')
+const m4att = att.weapons[m4.id]
+const m4slot = (n: string) => m4att.slots.find((s) => s.name === n)?.items.length ?? 0
+ok(m4slot('枪口') === 16 && m4slot('枪管') === 5 && m4slot('弹匣') === 5 && m4att.total === 138,
+  `M4A1 配件：枪口 ${m4slot('枪口')}、枪管 ${m4slot('枪管')}、弹匣 ${m4slot('弹匣')}，去重共 ${m4att.total} 件`)
+
 if (fail) {
   console.error(`\n${fail} 项未通过`)
   process.exit(1)

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "data": "python3 scripts/build_db.py",
+    "attachments": "python3 -I scripts/build_attachments.py && python3 -I scripts/export_attachments_xlsx.py",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",

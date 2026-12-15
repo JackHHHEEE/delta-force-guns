@@ -4,6 +4,7 @@ import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
 import type { Settings, Tune, Weapon } from '../types'
 import { Breakdown } from './TopCards'
 import { TtkChart } from './Charts'
+import Attachments from './Attachments'
 
 interface Props {
   w: Weapon
@@ -139,9 +140,11 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
             </div>
           </section>
 
+          <Attachments weaponId={w.id} />
+
           <section className="bg-soft border border-line p-4">
             <h3 className="font-bold">手动模拟改装</h3>
-            <p className="text-xs text-mute mb-3">数据表没有配件属性，这里只能按倍率手动模拟枪管、弹药等带来的射程与初速变化；只影响这把枪的计算，会参与排名。</p>
+            <p className="text-xs text-mute mb-3">上面的配件只有名称、没有属性数值，这里只能按倍率手动模拟枪管、弹药等带来的射程与初速变化；只影响这把枪的计算，会参与排名。</p>
             {([
               ['rangeMul', '射程倍率', 0.7, 1.6],
               ['velMul', '初速倍率', 0.7, 1.5],

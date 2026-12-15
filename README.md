@@ -17,6 +17,17 @@ npm run check    # 自检：数据抽检、射击机制、排名耗时
 
 仓库里只有清洗后的 `public/data/weapons_mp.json`，原始 Excel 不上传。本地把 Excel 放进 `raw_data/`，`npm run data`（`scripts/build_db.py`，只用 Python 标准库）把它清洗成 `public/data/weapons_mp.json`。游戏热更后替换 Excel 再跑一次即可；网页右上角也可以直接导入同格式的 JSON。
 
+### 配件
+
+`public/data/attachments_mp.json` 是每把枪在全面战场能选的配件，按槽位分组，详情页“可装配件”用它。数据来自 dfttk.com 的配件包：
+
+```bash
+python3 -I scripts/fetch_data.py --shards   # 下载武器核心包、配件分片和中文字典到 raw_data/dfttk/（不上传）
+npm run attachments                          # 生成 attachments_mp.json，并导出 exports/ 下的 Excel 对照表
+```
+
+只列玩家能选、已命名、未停用的配件；枪口、导轨等嵌套槽位顺着枪管、护木往下展开。只有名称和品质，没有属性数值。
+
 ## 计算
 
 - 实战 TTK = 扳机延迟 + 击发耗时 + 距离 ÷ 初速
@@ -25,4 +36,4 @@ npm run check    # 自检：数据抽检、射击机制、排名耗时
 - 霰弹枪：一段射程内弹丸全中，之后按 (一段射程 ÷ 距离)² 估算命中弹丸数
 - 综合分 = 实战 TTK、距离容错、弹匣续航、爆头收益、弹道速度 5 项归一化得分的加权平均
 
-源表没有配件属性和后坐力、操控等数值，所以没有满改配装优化，详情页只提供射程/初速倍率的手动模拟。
+源表没有配件属性和后坐力、操控等数值，所以没有满改配装优化；详情页列出可装配件名称，并提供射程/初速倍率的手动模拟。
