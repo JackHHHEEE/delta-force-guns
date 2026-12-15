@@ -1,6 +1,6 @@
 import { fx } from '../constants'
 import { AIM_LABEL, groupBuild } from '../engine/loadout'
-import type { Aim, Loadouts, Variant } from '../types'
+import type { Aim, Feel, Loadouts, Variant } from '../types'
 import { RARITY_COLOR } from './Attachments'
 
 type Items = Loadouts['items']
@@ -78,5 +78,34 @@ export function PanelBars({ v, bare, names }: { v: Variant; bare: Variant; names
         )
       })}
     </div>
+  )
+}
+
+const RECOIL_NAMES = ['连射垂直后坐倍率', '连射水平后坐倍率', '单点垂直后坐倍率', '单点水平后坐倍率']
+
+/** 开镜时间和后坐力倍率：裸枪 → 这套。都是越小越好 */
+export function FeelTable({ v, bare, names = RECOIL_NAMES }: { v: Feel; bare: Feel; names?: string[] }) {
+  const rows: [string, string, string, number][] = [
+    ['开镜时间', `${bare.adsMs} ms`, `${v.adsMs} ms`, v.adsMs - bare.adsMs],
+    ...names.map((n, i): [string, string, string, number] => [n.replace('倍率', ''), `${bare.recoil[i].toFixed(2)}×`, `${v.recoil[i].toFixed(2)}×`, v.recoil[i] / bare.recoil[i] - 1]),
+  ]
+  return (
+    <table className="w-full text-[15px]">
+      <tbody>
+        {rows.map(([l, a, b, d], i) => {
+          const sign = d > 0 ? '+' : '−'
+          const tag = i === 0 ? `${sign}${Math.abs(d)} ms` : `${sign}${Math.abs(Math.round(d * 100))}%`
+          const same = i === 0 ? d === 0 : Math.abs(d) < 0.005
+          return (
+            <tr key={l} className="border-b border-line">
+              <td className="py-1.5 text-sm text-mute whitespace-nowrap">{l}</td>
+              <td className="py-1.5 num text-base text-mute text-right whitespace-nowrap">{a}</td>
+              <td className={`py-1.5 num text-base text-right whitespace-nowrap pl-3 ${same ? '' : d < 0 ? 'text-acc font-semibold' : 'font-semibold'}`}>{b}</td>
+              <td className={`py-1.5 num text-xs text-right whitespace-nowrap pl-2 w-[5.5em] ${same ? 'text-mute' : d < 0 ? 'text-acc' : 'text-ink'}`}>{same ? '不变' : `${tag}${d < 0 ? ' ↓' : ' ↑'}`}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

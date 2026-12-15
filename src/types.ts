@@ -35,6 +35,8 @@ export interface Weapon {
   falloff: Falloff[]
   mag: number | null
   role: string | null
+  /** 遭遇战场景计入 TTK 的开镜时间（ms），取自这套配装；架枪场景或没有配装数据时没有 */
+  preMs?: number
 }
 
 export interface Dataset {
@@ -49,6 +51,8 @@ export type HitDist = Mult // 各部位命中概率（%）
 export type BuildMode = 'full' | 'bare'
 /** 不影响 TTK 的配件按哪种玩法挑：开镜（后坐力、稳定）/ 腰射（腰射精度、操控） */
 export type Aim = 'ads' | 'hip'
+/** 交战场景：架枪（已开镜等人，不算开镜时间）/ 遭遇战（突然遇敌，先开镜再打） */
+export type Scene = 'hold' | 'meet'
 
 /** 一套配装算出来的实战参数（scripts/build_loadouts.py 生成） */
 export interface VariantStats {
@@ -69,7 +73,15 @@ export interface VariantStats {
 /** [槽位, 配件 ID, 是否改变 TTK 相关属性 1/0, 调校说明?] */
 export type BuildPart = [string, string, number, string?]
 
-export interface Variant {
+/** 配件手感：按 dfttk 的属性曲线算出的开镜时间和后坐力倍率 */
+export interface Feel {
+  /** 开镜时间（毫秒） */
+  adsMs: number
+  /** 后坐力倍率，相对裸枪：[连射垂直, 连射水平, 单点垂直, 单点水平]，越小越稳 */
+  recoil: number[]
+}
+
+export interface Variant extends Feel {
   stats: VariantStats
   /** 面板属性：射程、后坐力控制、腰际射击精度、操控速度、据枪稳定性 */
   panel: number[]
@@ -78,7 +90,7 @@ export interface Variant {
 
 /** 某一种偏好下已展开的配装数据，网页其余部分都用这个 */
 export interface Loadouts {
-  meta: { source: string; panel: string[]; note: string }
+  meta: { source: string; panel: string[]; recoil?: string[]; note: string }
   /** 配件 ID → [名称, 品质] */
   items: Record<string, [string, string]>
   weapons: Record<string, { bare: Variant; variants: Variant[] }>
@@ -90,7 +102,7 @@ export interface LoadoutsFile {
   items: Loadouts['items']
   weapons: Record<string, {
     bare: Variant
-    variants: ({ stats: VariantStats } & Record<Aim, { panel: number[]; build: BuildPart[] }>)[]
+    variants: ({ stats: VariantStats } & Record<Aim, Feel & { panel: number[]; build: BuildPart[] }>)[]
   }>
 }
 
@@ -126,12 +138,15 @@ export interface Settings {
   weights: Weights
   build: BuildMode
   aim: Aim
+  scene: Scene
 }
 
 export interface TtkResult {
   btk: number // 需要命中的发数
   shots: number // 按命中率需要开火的发数
   perShot: number[] // 每发造成的伤害
+  /** 开镜时间（遭遇战才有） */
+  preMs: number
   triggerMs: number
   firingMs: number
   travelMs: number

@@ -52,7 +52,7 @@ export function expectedMult(w: Weapon, dist: HitDist): number {
 }
 
 /**
- * 实战 TTK = 扳机延迟 + 击发耗时 + 子弹飞行时间
+ * 实战 TTK = 扳机延迟 + 击发耗时 + 子弹飞行时间；遭遇战再加上开镜时间（w.preMs）
  * 击发耗时按“需要开火的发数”计算：致死枪数 ÷ 命中率（向上取整），命中率 100% 时就是致死枪数
  * - chest：每发都打上胸
  * - oneHead：第一发爆头，其余打上胸
@@ -83,14 +83,16 @@ export function computeTtk(
   const shots = Math.max(btk, Math.ceil((btk * 100) / Math.max(1, acc) - 1e-9))
   const fire = firingMs(w, shots)
   const travel = d > 0 ? (d / w.vel) * 1000 : 0
+  const pre = w.preMs ?? 0
   return {
     btk,
     shots,
     perShot,
+    preMs: pre,
     triggerMs: w.triggerMs,
     firingMs: fire,
     travelMs: travel,
-    total: w.triggerMs + fire + travel,
+    total: pre + w.triggerMs + fire + travel,
     rate,
     estimated: hit === 'custom' || w.pellets > 1,
   }

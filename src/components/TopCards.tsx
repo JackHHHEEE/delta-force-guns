@@ -16,6 +16,7 @@ interface Props {
 
 export function Breakdown({ t }: { t: TtkResult }) {
   const parts = [
+    ...(t.preMs > 0 ? [{ l: '开镜', v: t.preMs, c: '#4a96d4' }] : []),
     { l: '扳机延迟', v: t.triggerMs, c: '#a2a7a1' },
     { l: '击发', v: t.firingMs, c: '#323b35' },
     { l: '飞行', v: t.travelMs, c: '#f0532d' },

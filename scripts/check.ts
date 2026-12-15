@@ -52,6 +52,18 @@ ok(grip(m4hip) === '竞赛阻手器' && grip(m4ads) !== '竞赛阻手器' && m4a
   `M4A1 前握把：腰射 ${grip(m4hip)}，开镜 ${grip(m4ads)}；后坐力控制 腰射 ${m4hip.panel[1]} / 开镜 ${m4ads.panel[1]}`)
 ok(data.weapons.every((w) => lo.weapons[w.id]?.variants.length > 0), `配装表覆盖全部 ${data.weapons.length} 把枪，每把至少 1 套候选`)
 ok(Object.values(lo.weapons).every((e) => [e.bare, ...e.variants].every((v) => v.build.every(([, i]) => lo.items[i]))), '配装里引用的配件都有名称')
+// 开镜时间与后坐倍率（按 dfttk 属性曲线换算）
+const feelOk = Object.values(file.weapons).every((e) => [e.bare, ...e.variants.flatMap((v) => [v.ads, v.hip])].every((f) =>
+  Number.isInteger(f.adsMs) && f.adsMs >= 100 && f.adsMs <= 1000 && f.recoil.length === 4 && f.recoil.every((x) => x > 0 && x < 3)))
+ok(feelOk && Object.values(file.weapons).every((e) => e.bare.recoil.every((x) => x === 1)), '每套配装都有开镜时间和 4 项后坐倍率，裸枪倍率都是 1')
+// 手算：M4A1 操控 58 → 曲线 0.30235s → 302ms；开镜配法操控 27 → 0.5757s → 575ms；
+// 后坐力控制主属性 41 → 65（+24）→ 曲线 0.6539，握把连射垂直 +8%、水平 −24%，消音器单点 −24%
+// （远射程 31.75m + 60 发弹匣那套）
+const m4f = file.weapons['18010000001']
+const m4h = m4f.variants.find((v) => v.stats.range === 31.75 && v.stats.mag === 60)!
+ok(m4f.bare.adsMs === 302 && m4h.ads.adsMs === 575 && m4h.ads.recoil.join() === '0.71,0.5,0.55,0.34',
+  `M4A1 开镜时间 裸枪 ${m4f.bare.adsMs}ms / 开镜配法 ${m4h.ads.adsMs}ms，后坐倍率 ${m4h.ads.recoil.join(' / ')}（手算 302 / 575，0.71 / 0.5 / 0.55 / 0.34）`)
+ok(m4h.hip.adsMs < m4h.ads.adsMs, `M4A1 腰射配法开镜更快：${m4h.hip.adsMs}ms < ${m4h.ads.adsMs}ms`)
 // 裸枪（只装默认件）应与数据表一致：伤害、射速、射程、初速、衰减
 const bareOk = data.weapons.filter((w) => {
   const b = lo.weapons[w.id].bare.stats
@@ -77,7 +89,7 @@ if (qjb) {
 const settings: Settings = {
   hp: 100, distance: 35, hit: 'chest', acc: 75, dist: { head: 10, upper: 50, lower: 25, arm: 10, leg: 5 },
   classes: [], roles: [], maxTtk: null, minMag: null,
-  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 }, build: 'full', aim: 'ads',
+  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 }, build: 'full', aim: 'ads', scene: 'hold',
 }
 const full = buildCands(data.weapons, lo, 'full')
 const bare = buildCands(data.weapons, lo, 'bare')
@@ -98,6 +110,24 @@ const slower = data.weapons.flatMap((w, i) => [0, 10, 20, 35, 50, 70, 100].flatM
 ok(!slower.length, `每把枪在 0~100m 都有一套满改不比裸枪慢${slower.length ? `：${slower.join('、')}` : ''}`)
 console.log('35m 满改前 5：', r35f.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms`).join('，'))
 console.log('35m 裸枪前 5：', r35b.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms`).join('，'))
+
+// 遭遇战：TTK = 开镜时间 + 扳机延迟 + 击发 + 飞行
+const m4lo = lo.weapons[m4.id]
+const m4bareMeet = applyVariant(m4, m4lo.bare, m4lo.bare, true)
+const tHold = computeTtk(applyVariant(m4, m4lo.bare, m4lo.bare), 10, 100, 'chest', m4.mult)
+const tMeet = computeTtk(m4bareMeet, 10, 100, 'chest', m4.mult)
+ok(tMeet.preMs === 302 && near(tMeet.total - tHold.total, 302) && near(tMeet.total, 302 + 300 + (10 / m4.vel) * 1000),
+  `M4A1 裸枪 10m 遭遇战 TTK ${tMeet.total.toFixed(1)}ms = 开镜 302 + 击发 300 + 飞行 ${((10 / m4.vel) * 1000).toFixed(1)}`)
+const meetSet = (aim: 'ads' | 'hip') => buildCands(data.weapons, forAim(file, aim), 'full', aim, true)
+const meetAds = meetSet('ads'), meetHip = meetSet('hip')
+ok(meetAds.every((list, i) => list.every((c, j) => c.w.preMs === lo.weapons[data.weapons[i].id].variants[j].adsMs)), '遭遇战：每套候选都带上自己的开镜时间')
+const r10m = rank({ seq: 0, cands: meetHip, settings: { ...settings, distance: 10, aim: 'hip', scene: 'meet' }, curveIds: [] })
+const m4pick = loHip.weapons[m4.id].variants[r10m.picks[m4.id]]
+ok(m4pick.adsMs <= 200, `遭遇战 10m（腰射偏好）M4A1 选开镜 ${m4pick.adsMs}ms 的轻量配法（射程 ${m4pick.stats.range}m）`)
+const r35m = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'meet' }, curveIds: [] })
+console.log('35m 遭遇战（开镜偏好）前 5：', r35m.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
+const r35h = rank({ seq: 0, cands: meetHip, settings: { ...settings, aim: 'hip', scene: 'meet' }, curveIds: [] })
+console.log('35m 遭遇战（腰射偏好）前 5：', r35h.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
 
 const att = JSON.parse(readFileSync(new URL('../public/data/attachments_mp.json', import.meta.url), 'utf8')) as {
   items: Record<string, [string, string, string]>

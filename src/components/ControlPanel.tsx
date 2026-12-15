@@ -1,5 +1,5 @@
 import { CLS, CLS_COLOR, PRESETS, ROLES } from '../constants'
-import { AIM_DESC } from '../engine/loadout'
+import { AIM_DESC, SCENE_DESC } from '../engine/loadout'
 import { DIMS, DIM_LABEL, type HitDist, type HitMode, type Settings } from '../types'
 
 interface Props {
@@ -48,8 +48,9 @@ export default function ControlPanel({ s, set, reset }: Props) {
         <BuildToggle s={s} set={set} />
         <p className="text-xs text-mute mt-1.5">
           {s.build === 'full'
-            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速等按 dfttk 公式算）。TTK 不分开镜腰射；握把、护木片、枪托这些不影响 TTK 的配件按偏好挑——${AIM_DESC[s.aim]}。`
+            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速、开镜速度等按 dfttk 公式算）。握把、护木片、枪托这些不影响射击参数的配件按偏好挑——${AIM_DESC[s.aim]}。`
             : '裸枪：只装默认配件。'}
+          {' '}{SCENE_DESC[s.scene]}。
         </p>
       </section>
 
@@ -176,6 +177,18 @@ export function BuildToggle({ s, set, compact }: { s: Settings; set: (patch: Par
         <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
       </div>
       {s.build === 'full' && <AimToggle s={s} set={set} />}
+      <SceneToggle s={s} set={set} />
+    </div>
+  )
+}
+
+/** 架枪 / 遭遇战：遭遇战的 TTK 加上开镜时间 */
+export function SceneToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
+  return (
+    <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center" role="group" aria-label="交战场景">
+      <span className="text-sm text-mute">交战场景</span>
+      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.scene !== 'meet'} title={SCENE_DESC.hold} onClick={() => set({ scene: 'hold' })}>架枪</button>
+      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.scene === 'meet'} title={SCENE_DESC.meet} onClick={() => set({ scene: 'meet' })}>遭遇战 +开镜</button>
     </div>
   )
 }

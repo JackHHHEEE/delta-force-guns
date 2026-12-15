@@ -8,12 +8,16 @@ weaponBuilderV3FireControl / combatRuntimeV3 模块：
   射程本身按曲线映射后再按“当前有效射程 / 基础有效射程”缩放全部衰减距离
 - 枪管长度等调校单独成桶，最后乘到初速上
 - 射速 = 60 / (射击间隔 × GRateOfFire)，并处理连发、前几发高射速、间隔序列等特殊射击机制
+- 主属性 2~6 按 attributeRules 的曲线映射（AbsoluteMapping / AbsoluteMappingThenScale / DeltaMapping /
+  DeltaMappingThenScale）写回对应属性，对照 weaponBuilderV3FireControl 的 R()；
+  开镜时间、连射/单点后坐倍率对照 weaponBuilderV3AttributeCalculator
 """
 
 import glob
 import json
 import math
 import os
+import struct
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw_data", "dfttk")
@@ -40,17 +44,43 @@ def shared_effects():
     return _SHARED
 
 
+_CURVES = {}
+
+
+def shared_curves():
+    """配件分片里共用的曲线（操控、后坐力控制等默认曲线）"""
+    if not _CURVES:
+        for f in sorted(glob.glob(os.path.join(RAW, "packs", "build-shared", "shards", "*.json"))):
+            with open(f, encoding="utf-8") as fh:
+                _CURVES.update(json.load(fh)["payload"].get("curves") or {})
+    return _CURVES
+
+
+def fround(x):
+    """JS 的 Math.fround：转成 32 位浮点"""
+    return struct.unpack("f", struct.pack("f", x))[0]
+
+
 def curve_at(curve, x):
+    """对照 dfttk 的曲线取值 E()：RCIM_Cubic 段用 Hermite 三次插值，其余线性"""
     pts = sorted((curve or {}).get("points", []), key=lambda p: p["inputValue"])
     if not pts:
         return 0.0
     if x <= pts[0]["inputValue"]:
         return pts[0]["outputValue"]
+    if x >= pts[-1]["inputValue"]:
+        return pts[-1]["outputValue"]
     for a, b in zip(pts, pts[1:]):
         if x <= b["inputValue"]:
             span = b["inputValue"] - a["inputValue"]
-            t = 0 if span == 0 else (x - a["inputValue"]) / span
-            return a["outputValue"] + (b["outputValue"] - a["outputValue"]) * t
+            if span <= 0:
+                return a["outputValue"]
+            t = (x - a["inputValue"]) / span
+            if a.get("interpolationMode") != "RCIM_Cubic":
+                return a["outputValue"] + (b["outputValue"] - a["outputValue"]) * t
+            t2, t3 = t * t, t * t * t
+            return ((2 * t3 - 3 * t2 + 1) * a["outputValue"] + (t3 - 2 * t2 + t) * span * a.get("leaveTangent", 0)
+                    + (-2 * t3 + 3 * t2) * b["outputValue"] + (t3 - t2) * span * b.get("arriveTangent", 0))
     return pts[-1]["outputValue"]
 
 
@@ -79,6 +109,15 @@ class Buckets(dict):
         start = float(base or 0) if b["initial"] is None else b["initial"]
         return (start + b["addend"]) * (1 + b["multA"]) * b["multC"]
 
+    def value_with(self, target, extra, base):
+        """对照 dfttk 的 j()：把 extra 桶的 Mult_A 加到 target 上（单点后坐 = 连射后坐 + 单点/连发修正）"""
+        b = self.get(target)
+        a = (self.get(extra) or {}).get("multA", 0.0)
+        if not b:
+            return float(base or 0) * (1 + a)
+        start = float(base or 0) if b["initial"] is None else b["initial"]
+        return (start + b["addend"]) * (1 + b["multA"] + a) * b["multC"]
+
 
 class WeaponData:
     """一把枪在 dfttk 里的全部资料：战斗包、选配包、核心包。"""
@@ -93,12 +132,29 @@ class WeaponData:
         self.sdk = self.weapon["fireControl"].get("sdkTiming")
         self.special = c["combat"].get("specialFire") or {}
         self.overrides = self.special.get("itemOverrides") or {}
-        self.rule2 = {k: v for k, v in (c.get("attributeRules") or {}).get("defaults", {}).items()}
-        self.rule2.update((c.get("attributeRules") or {}).get("weaponOverrides", {}) or {})
-        self.weapon_ops = [o for o in self._ops(wid) if not self._skip(o, wid, "weapon")]
+        # 主属性 2~6 的映射规则：核心包里是全的（战斗包只留了射程）
+        rules = self.core.get("attributeRules") or c.get("attributeRules") or {}
+        self.rules = dict(rules.get("defaults") or {})
+        self.rules.update(rules.get("weaponOverrides") or {})
+        self.curves = {**shared_curves(), **(self.core.get("curves") or {}), **(c.get("curves") or {})}
+        self.handling = self.core.get("handling") or {}
+        self.core_weapon = self.core.get("weapon") or self.weapon
         self._part_cache = {}
+        self.weapon_ops = [o for o in self._weapon_ops_raw() if not self._skip(o, wid, "weapon")]
+        # dfttk 的特例：这两把机枪要扣掉参考枪托给操控速度加的值
+        ref = {"18040000002": "13120000268", "18040000004": "13120000336"}.get(wid)
+        if ref:
+            for o in self._ops(ref):
+                if (o.get("operation") == "StaticAttributeModify" and o.get("modifier") == "Addend"
+                        and o.get("target") == "WeaponMainAttribute.MainAttrValues.5"):
+                    self.weapon_ops.append(dict(o, value=-float(o["value"])))
 
     # —— 修正项 ——
+    def _weapon_ops_raw(self):
+        """武器自身的修正项：核心包里是全的（含操控、腰射等主属性），战斗包只留了伤害相关的"""
+        e = ((self.core.get("effectsByItemId") or {}).get(self.id) or {}).get(MODE)
+        return list(e) if isinstance(e, list) else self._ops(self.id)
+
     def _ops(self, item_id):
         """战斗包只留了影响伤害的修正项；配件分片里是完整的（含面板属性），两者在伤害相关项上一致。"""
         e = None
@@ -195,7 +251,7 @@ class WeaponData:
             if t == "SprintToFireSpeed":
                 b.add("GSprintToFireTime", o.get("modifier"), o.get("value"))
             if t.startswith("WeaponMainAttribute.MainAttrValues."):
-                rule = self.rule2.get(t.rsplit(".", 1)[1])
+                rule = self.rules.get(t.rsplit(".", 1)[1])
                 if rule and rule.get("directRuleTargets"):
                     mapped = {m["target"] for m in rule.get("curveMappings") or []}
                     for dt in rule["directRuleTargets"]:
@@ -246,19 +302,37 @@ class WeaponData:
 
         base_range = bul_p.get("validDistanceCm") or next((d for d in bul_p.get("attenuationDistancesCm", []) if d > 0), 0)
         base_vel = bul_p.get("initialSpeedCmPerSecond") or 0
-        # 主属性 2 → 有效射程（AbsoluteMappingThenScale）
-        rule = self.rule2.get("2") or {}
-        base_main2 = self.weapon["attributes"]["mainAttrValues"].get("2")
-        for m in rule.get("curveMappings") or []:
-            curve = c["curves"].get((m.get("curveIds") or {}).get(MODE))
-            if not curve:
-                continue
-            if m.get("mappingType") == "AbsoluteMappingThenScale":
-                ref = curve_at(curve, base_main2)
-                scale = (base_range if m["target"] == "GBullet_Range" else 0) / ref if ref else 1
-                main_b.add(m["target"], "Initial", curve_at(curve, main_attr["2"]) * scale)
-            elif m.get("mappingType") == "AbsoluteMapping":
-                main_b.add(m["target"], "Initial", curve_at(curve, main_attr["2"]))
+        aiming = (self.handling.get("aimingProfiles") or {}).get(self.core_weapon["references"].get("aimingProfileId")) or {}
+        base_ads = aiming.get("adsOnTimeSeconds") or 0
+        # 各属性的基础值（对照 dfttk 的 L()），AbsoluteMappingThenScale 按它缩放
+        base_targets = {"GBullet_Range": base_range, "GBullet_Velocity": base_vel, "GAiming_ADSTime": base_ads,
+                        "GSprintToFireTime": self.core_weapon.get("timings", {}).get("sprintToFireSeconds") or 0,
+                        "GRecoil_H": 1, "GRecoil_V": 1}
+        # 主属性 2~6 → 曲线映射（对照 dfttk 的 R()）
+        independent = bool(self.core_weapon.get("attributes", {}).get("independentCurve"))
+        base_main = self.weapon["attributes"]["mainAttrValues"]
+        for k in "23456":
+            cur, base = main_attr[k], base_main.get(k)
+            for m in (self.rules.get(k) or {}).get("curveMappings") or []:
+                curve = self.curves.get((m.get("curveIds") or {}).get(MODE))
+                if not curve:
+                    continue
+                kind, tg = m.get("mappingType"), m["target"]
+                if kind == "AbsoluteMapping":
+                    main_b.add(tg, "Initial", curve_at(curve, cur))
+                elif kind == "AbsoluteMappingThenScale":
+                    ref = curve_at(curve, base)
+                    scale = (base_targets.get(tg) or 0) / ref if ref else 1
+                    main_b.add(tg, "Initial", curve_at(curve, cur) * scale)
+                elif kind in ("DeltaMapping", "DeltaMappingThenScale"):
+                    zero = 0.0 if kind == "DeltaMapping" else 1.0
+                    shift = 0.0
+                    if not independent:
+                        pts = [p for p in curve.get("points") or [] if abs(p["outputValue"] - zero) < 1e-9]
+                        pts.sort(key=lambda p: abs(p["inputValue"]))
+                        shift = pts[0]["inputValue"] if pts else 0.0
+                    v = curve_at(curve, cur - base + shift)
+                    main_b.add(tg, "Addend" if kind == "DeltaMapping" else "Mult_C", v)
 
         def value(target, base):
             v = main_b.value(target, base)
@@ -341,6 +415,16 @@ class WeaponData:
             "mag": mag,
             "panel": {k: round(disp_attr[k]) for k in "23456"},
             "panelRaw": disp_attr,
+            "main": main_attr,
+            # 开镜时间（毫秒，dfttk 取整方式：floor(fround(秒) × 1000)）
+            "adsMs": math.floor(fround(value("GAiming_ADSTime", base_ads)) * 1000),
+            "adsSec": value("GAiming_ADSTime", base_ads),
+            # 后坐力原始倍率；网页显示的是相对裸枪的比值
+            "recoil": {
+                "autoV": value("GRecoil_V", 1), "autoH": value("GRecoil_H", 1),
+                "singleV": main_b.value_with("GRecoil_V", "GRecoil_V_singleorburst", 1),
+                "singleH": main_b.value_with("GRecoil_H", "GRecoil_H_singleorburst", 1),
+            },
         }
 
     def _fire(self, mounted, active, value, ratio, legacy_rpm):

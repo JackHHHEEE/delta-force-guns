@@ -10,7 +10,7 @@
    开镜 = 后坐力控制 + 据枪稳定性 + 半份操控速度，腰射 = 腰际射击精度 + 操控速度 + 半份后坐力控制。
    处理槽位联动（装上某枪管会强制换护木）、额外占用（一体套件占掉枪托等槽位）和枪管长度调校（取初速最高）。
 2. 每个特征用 dfttk_engine 精确算出实战参数，再去掉被全面压制的组合
-   （射程、初速、射速、扳机、弹匣、面板都不比另一套好）。
+   （射程、初速、射速、扳机、弹匣都不比另一套好，开镜也不比它快）。
 3. 网页在当前距离、命中、权重下从这些候选里挑综合分最高的一套，就是“满改”。
 
 瞄具（瞄准镜、侧瞄具等）按个人习惯选，不参与搜索；战术设备开启后才生效的属性不计入。
@@ -36,7 +36,8 @@ REL = {
     "DamagePointId.HeadDamageRate", "BulletFlyingId_Breakthrough", "AttackerValueId",
     "AttackerValueId.DamageIdGameMode01", "AttackerValueId.DamageIdGameMode02", "AttackerValueId.DefaultDamageId",
 }
-PANEL = ("3", "4", "5", "6")  # 后坐力控制、腰际射击精度、操控速度、据枪稳定性
+PANEL = ("3", "4", "5", "6")
+RECOIL = ("autoV", "autoH", "singleV", "singleH")  # 后坐力控制、腰际射击精度、操控速度、据枪稳定性
 # 不影响 TTK 的配件按哪种玩法挑：面板属性加权求和，取最高
 # 开镜：后坐力控制、据枪稳定性各 1 份，操控速度（影响开镜速度）半份，腰射不算
 # 腰射：腰际射击精度、操控速度各 1 份，后坐力控制半份，据枪稳定性不算
@@ -283,6 +284,9 @@ def intervals(st, n=8):
     return cum
 
 
+MAG_AT = 3  # perf() 里弹匣的位置
+
+
 def perf(st):
     return [st["rangeScale"], st["vel"], -st["triggerMs"], st["mag"]] + [-x for x in intervals(st)]
 
@@ -373,20 +377,27 @@ def main():
             for c in cands:
                 g = (round(c[0]["dmg"], 6), tuple(sorted(c[0]["mult"].items())), c[0]["pellets"], c[0]["mech"]["type"])
                 groups.setdefault(g, []).append(c)
-            kept = {}
+            uniq = {}
             for g, cs in groups.items():
-                uniq = {}
                 for c in cs:
                     k = (g, tuple(round(x, 6) for x in perf(c[0])))
                     if k not in uniq or c[1] > uniq[k][1] + 1e-9:
                         uniq[k] = c
-                for k, c in uniq.items():
-                    if not any(dominated(k[1], k2[1]) for k2 in uniq if k2 != k):
-                        kept[k] = c
-            kept_by_aim[aim] = kept
+            kept_by_aim[aim] = uniq
         ads, hip = kept_by_aim["ads"], kept_by_aim["hip"]
         if set(ads) != set(hip):
             print("  ！开镜/腰射候选的 TTK 参数不一致：", names.get(wid, wid))
+        # 去掉被全面压制的组合（伤害/弹丸/倍率相同的才比较）：
+        # 1. 射程、初速、扳机、弹匣、射速都不比另一套好
+        # 2. 遭遇战 TTK 含开镜时间：再按某一种偏好下的开镜时间补上开镜更快的轻量配法，这部分不比弹匣
+        #    （弹匣只影响续航分，大弹匣通常拖慢开镜）
+        def front(vec):
+            return {k for k in ads if not any(k2[0] == k[0] and dominated(vec[k], vec[k2]) for k2 in ads if k2 != k)}
+        no_mag = lambda k: [x for i, x in enumerate(k[1]) if i != MAG_AT]
+        keep = front({k: list(k[1]) for k in ads})
+        for side in (ads, hip):
+            keep |= front({k: no_mag(k) + [-side.get(k, ads[k])[0]["adsMs"]] for k in ads})
+        ads = {k: c for k, c in ads.items() if k in keep}
         bare_sel = bare_mounted(wd, s)
         bare = wd.compute([i for _, i in bare_sel])
 
@@ -395,15 +406,21 @@ def main():
             # 第 3 项：这个配件是否改变 TTK 相关属性（1）还是只加面板（0）
             return [n, i, 1 if s.contrib(i)[0] else 0] + ([tune_text(t)] if t else [])
 
+        def feel(st):
+            # 开镜时间（毫秒）和后坐力倍率（相对裸枪：连射垂直、连射水平、单点垂直、单点水平，同 dfttk 保留两位）
+            r = [st["recoil"][k] / bare["recoil"][k] if bare["recoil"][k] else 1 for k in RECOIL]
+            return {"adsMs": st["adsMs"], "recoil": [round(x, 2) for x in r]}
+
         def side(c):
             st, _, build = c
-            return {"panel": [st["panel"][k] for k in "23456"], "build": [part(n, i, t) for n, i, t in build if usable(i)]}
+            return {"panel": [st["panel"][k] for k in "23456"], **feel(st),
+                    "build": [part(n, i, t) for n, i, t in build if usable(i)]}
 
         variants = []
         for k in sorted(ads, key=lambda k: (-ads[k][0]["rangeScale"], k[1])):
             variants.append({"stats": stats_out(ads[k][0]), "ads": side(ads[k]), "hip": side(hip.get(k, ads[k]))})
         out[wid] = {
-            "bare": {"stats": stats_out(bare), "panel": [bare["panel"][k] for k in "23456"],
+            "bare": {"stats": stats_out(bare), "panel": [bare["panel"][k] for k in "23456"], **feel(bare),
                      "build": [part(n, i) for n, i in bare_sel if usable(i)]},
             "variants": variants,
         }
@@ -412,6 +429,7 @@ def main():
         "meta": {
             "source": "dfttk.com 武器战斗包 / 选配包 / 配件分片（全面战场 mp），按 dfttk 网页的计算公式",
             "panel": ["射程", "后坐力控制", "腰际射击精度", "操控速度", "据枪稳定性"],
+            "recoil": ["连射垂直后坐倍率", "连射水平后坐倍率", "单点垂直后坐倍率", "单点水平后坐倍率"],
             "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的。瞄具不参与搜索，战术设备开启后的属性不计入。",
         },
         "items": {i: [names[i], (display.get(i) or {}).get("rarityId") or ""] for i in sorted(used)},

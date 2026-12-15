@@ -78,7 +78,8 @@ export default function App() {
   const lo = useMemo(() => (loFile ? forAim(loFile, s.aim) : null), [loFile, s.aim])
   const activeLo = imported ? null : lo
   const ready = !!data && (imported || loFile !== undefined)
-  const cands = useMemo(() => (ready ? buildCands(weapons, activeLo, s.build, s.aim) : []), [ready, weapons, activeLo, s.build, s.aim])
+  const meet = s.scene === 'meet'
+  const cands = useMemo(() => (ready ? buildCands(weapons, activeLo, s.build, s.aim, meet) : []), [ready, weapons, activeLo, s.build, s.aim, meet])
   const res = useRanker(cands, s, compare)
   const set = (patch: Partial<Settings>) => setS((p) => ({ ...p, ...patch }))
   const full = s.build === 'full' && !!activeLo
@@ -87,13 +88,13 @@ export default function App() {
   const choices = useMemo(() => {
     const m = new Map<string, { list: Choice[]; pick: number; bare: Choice }>()
     for (const w of weapons) {
-      const list = candidatesOf(w, activeLo, s.build, s.aim)
-      const bare = s.build === 'bare' ? list[0] : candidatesOf(w, activeLo, 'bare')[0]
+      const list = candidatesOf(w, activeLo, s.build, s.aim, meet)
+      const bare = s.build === 'bare' ? list[0] : candidatesOf(w, activeLo, 'bare', s.aim, meet)[0]
       const pick = Math.min(res?.picks[w.id] ?? 0, list.length - 1)
       m.set(w.id, { list, pick, bare })
     }
     return m
-  }, [weapons, activeLo, s.build, s.aim, res])
+  }, [weapons, activeLo, s.build, s.aim, meet, res])
   const byId = useMemo(() => new Map([...choices].map(([id, c]) => [id, c.list[c.pick].cand.w])), [choices])
   const variantOf = (id: string) => {
     const c = choices.get(id)
@@ -113,7 +114,7 @@ export default function App() {
   const rows: ArsenalRow[] = useMemo(
     () => weapons.map((w) => {
       const c = choices.get(w.id)!
-      return { w: c.list[c.pick].cand.w, bare: c.bare.cand.w, v: c.list[c.pick].v, rank: rankOf.get(w.id) ?? null }
+      return { w: c.list[c.pick].cand.w, bare: c.bare.cand.w, v: c.list[c.pick].v, bareV: c.bare.v, rank: rankOf.get(w.id) ?? null }
     }),
     [weapons, choices, rankOf],
   )
@@ -133,7 +134,7 @@ export default function App() {
   }
 
   const opened = openId ? choices.get(openId) : undefined
-  const mode = full ? `满改（${AIM_LABEL[s.aim]}）` : '裸枪'
+  const mode = (full ? `满改（${AIM_LABEL[s.aim]}）` : '裸枪') + (meet && activeLo ? ' · 遭遇战' : '')
 
   return (
     <div className="min-h-screen">

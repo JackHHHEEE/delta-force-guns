@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weights: PRESETS[1].weights,
   build: 'full',
   aim: 'ads',
+  scene: 'hold',
 }
 
 export const ms = (x: number) => `${Math.round(x)}`

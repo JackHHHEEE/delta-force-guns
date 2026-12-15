@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
 import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
 import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
-import { AIM_DESC, AIM_LABEL } from '../engine/loadout'
+import { AIM_DESC, AIM_LABEL, SCENE_DESC } from '../engine/loadout'
 import { AimToggle } from './ControlPanel'
 import { Breakdown } from './TopCards'
 import { TtkChart } from './Charts'
 import Attachments from './Attachments'
-import { BuildList, PanelBars } from './Build'
+import { BuildList, FeelTable, PanelBars } from './Build'
 
 export interface Choice {
   cand: Cand
@@ -45,7 +45,9 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
 
   const id = list[0].cand.w.id
   const [view, setView] = useState(pick)
+  const [allTabs, setAllTabs] = useState(false)
   useEffect(() => setView(pick), [id, pick])
+  useEffect(() => setAllTabs(false), [id])
   const cur = list[Math.min(view, list.length - 1)]
   const w = cur.cand.w
   const v = cur.v
@@ -53,6 +55,14 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
 
   const t = computeTtk(w, s.distance, s.hp, s.hit, s.dist, s.acc)
   const tb = computeTtk(bare.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
+  const meet = w.preMs != null
+  // 方案标签：选中的放最前，其余按当前 TTK 从快到慢；太多时先显示 6 个
+  const tabs = useMemo(() => {
+    const tt = list.map((c, i) => ({ i, t: computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc).total }))
+    return [tt[pick], ...tt.filter((x) => x.i !== pick).sort((a, b) => a.t - b.t)].filter(Boolean)
+  }, [list, pick, s.distance, s.hp, s.hit, s.dist, s.acc])
+  const TABS = 6
+  const shown = allTabs ? tabs : tabs.slice(0, TABS).concat(tabs.slice(TABS).filter((x) => x.i === view))
   const rows = useMemo(() => {
     const a = ttkCurve(w, s.hp, 'chest', s.dist, s.acc)
     const b = ttkCurve(w, s.hp, 'oneHead', s.dist, s.acc)
@@ -90,6 +100,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
     ['一段射程', `${fx(w.range, 2)} m`],
     ['弹匣', w.mag == null ? '—' : `${w.mag} 发`],
     ['射击机制', w.mechText],
+    ...(v?.adsMs != null ? [['开镜时间', `${v.adsMs} ms`] as [string, string]] : []),
     ['武器 ID', w.id],
   ]
 
@@ -118,7 +129,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
             <div className="flex gap-6 items-end flex-wrap">
               <div>
                 <div className="num text-5xl leading-none text-acc">{ms(t.total)}<small className="text-lg text-mute ml-1">ms</small></div>
-                <div className="text-xs text-mute">{s.distance}m {full ? '满改' : '裸枪'}实战 TTK{t.estimated ? '（估算）' : ''}</div>
+                <div className="text-xs text-mute">{s.distance}m {full ? '满改' : '裸枪'}{meet ? '遭遇战' : '架枪'}实战 TTK{t.estimated ? '（估算）' : ''}</div>
               </div>
               <div>
                 <div className="num text-5xl leading-none">{t.btk}<small className="text-lg text-mute ml-1">枪</small></div>
@@ -148,24 +159,30 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 <div className="my-2 max-w-[360px]"><AimToggle s={s} set={set} /></div>
                 <p className="text-xs text-mute mt-0.5">
                   {list.length > 1
-                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣各有侧重），按当前距离、命中和权重算分最高的是方案 ${pick + 1}，标为“理论最强”。点其他方案可以看它怎么配。`
+                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣、开镜速度各有侧重），按当前场景、距离、命中和权重算分最高的是方案 ${pick + 1}，标为“理论最强”。点其他方案可以看它怎么配。`
                     : '只有这一套对 TTK 最有利的配法。'}
+                  {' '}{SCENE_DESC[meet ? 'meet' : 'hold']}。
                 </p>
                 <p className="text-xs text-mute mt-1 border-l-2 border-acc pl-2">
-                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件全部往{AIM_LABEL[s.aim]}一个方向堆（{s.aim === 'ads' ? '腰射精度、操控速度会明显下降' : '后坐力控制、据枪稳定性会明显下降'}），不代表实战综合最强。
+                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件全部往{AIM_LABEL[s.aim]}一个方向堆（{s.aim === 'ads' ? '腰射精度、操控速度会明显下降，开镜明显变慢' : '后坐力控制、据枪稳定性会明显下降'}），不代表实战综合最强。
                 </p>
               </div>
               {list.length > 1 && (
                 <div className="flex flex-wrap gap-1.5" role="tablist">
-                  {list.map((c, i) => {
-                    const tt = computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
+                  {shown.map(({ i, t: total }) => {
+                    const c = list[i]
                     return (
                       <button key={i} role="tab" aria-selected={i === view} aria-pressed={i === view} className="chip !min-h-[52px] flex-col !items-start !gap-0 !px-2.5" onClick={() => setView(i)}>
                         <b className="text-[14px]">方案 {i + 1}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 理论最强</span>}</b>
-                        <span className="text-xs opacity-80 num">{ms(tt.total)}ms · 射程 {fx(c.cand.w.range, 1)}m · {Math.round(c.cand.w.rpm)}RPM{c.cand.w.mag != null ? ` · ${c.cand.w.mag}发` : ''}</span>
+                        <span className="text-xs opacity-80 num">{ms(total)}ms · 射程 {fx(c.cand.w.range, 1)}m · {Math.round(c.cand.w.rpm)}RPM{c.cand.w.mag != null ? ` · ${c.cand.w.mag}发` : ''}{c.v ? ` · 开镜${c.v.adsMs}` : ''}</span>
                       </button>
                     )
                   })}
+                  {tabs.length > TABS && (
+                    <button className="chip !min-h-[52px] !px-3 text-sm" aria-expanded={allTabs} onClick={() => setAllTabs((x) => !x)}>
+                      {allTabs ? '收起' : `全部 ${tabs.length} 套`}
+                    </button>
+                  )}
                 </div>
               )}
               <BuildList v={v!} items={lo!.items} />
@@ -188,6 +205,16 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 <h4 className="text-sm font-bold mb-1.5">面板属性（灰 = 裸枪）</h4>
                 <PanelBars v={v!} bare={bare.v!} names={lo!.meta.panel} />
               </div>
+              {v!.adsMs != null && bare.v!.adsMs != null && (
+                <div>
+                  <h4 className="text-sm font-bold mb-1">开镜时间与后坐倍率（裸枪 → 这套，越小越好）</h4>
+                  <FeelTable v={v!} bare={bare.v!} names={lo!.meta.recoil} />
+                  <p className="text-xs text-mute mt-1.5">
+                    按 dfttk 的属性曲线把面板分换算成实际效果：开镜时间是举镜到完全开镜的毫秒数，后坐倍率是相对裸枪的倍数。全自动连续射击看“连射”，半自动、点射、连发看“单点”。
+                    面板分和实际效果不完全对应：有的配件（如部分消音器、握把）面板上加的分其实是直接乘在后坐力或开镜时间上的。
+                  </p>
+                </div>
+              )}
               <p className="text-xs text-mute">
                 瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 不分开镜还是腰射，面板属性也不参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
               </p>

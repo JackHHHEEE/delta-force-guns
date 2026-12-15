@@ -10,6 +10,7 @@ export interface ArsenalRow {
   w: Weapon
   bare: Weapon
   v: Variant | null
+  bareV: Variant | null
   rank: number | null
 }
 
@@ -21,7 +22,7 @@ interface Props {
   open: (id: string) => void
 }
 
-type Key = 'name' | 'cls' | 'role' | 'dmg' | 'head' | 'rpm' | 'range' | 'vel' | 'mag' | 'btk' | 'ttk' | 'rank'
+type Key = 'name' | 'cls' | 'role' | 'dmg' | 'head' | 'rpm' | 'range' | 'vel' | 'mag' | 'ads' | 'btk' | 'ttk' | 'rank'
 interface Item extends ArsenalRow { t: TtkResult }
 interface Col {
   k: Key
@@ -29,24 +30,25 @@ interface Col {
   get: (r: Item) => number | string | null
   show?: (r: Item) => string
   /** 满改后与裸枪不同就标橙 */
-  diff?: (w: Weapon) => number | null
+  diff?: (r: Item) => number | null
   /** 默认降序（数值越大越好） */
   desc?: boolean
 }
 
 const HIT_LABEL = { chest: '纯打胸口', oneHead: '首发爆头', custom: '自定义部位' }
 const COLS: Col[] = [
-  { k: 'dmg', l: '伤害', get: (r) => r.w.dmg * r.w.pellets, show: (r) => `${fx(r.w.dmg, 1)}${r.w.pellets > 1 ? `×${r.w.pellets}` : ''}`, diff: (w) => w.dmg, desc: true },
-  { k: 'head', l: '爆头', get: (r) => r.w.mult.head, show: (r) => `${fx(r.w.mult.head, 2)}x`, diff: (w) => w.mult.head, desc: true },
-  { k: 'rpm', l: '射速', get: (r) => r.w.rpm, show: (r) => `${Math.round(r.w.rpm)}`, diff: (w) => Math.round(w.rpm), desc: true },
-  { k: 'range', l: '一段射程', get: (r) => r.w.range, show: (r) => `${fx(r.w.range, 1)}m`, diff: (w) => w.range, desc: true },
-  { k: 'vel', l: '初速', get: (r) => r.w.vel, show: (r) => `${Math.round(r.w.vel)}`, diff: (w) => Math.round(w.vel), desc: true },
-  { k: 'mag', l: '弹匣', get: (r) => r.w.mag, show: (r) => (r.w.mag == null ? '—' : `${r.w.mag}`), diff: (w) => w.mag, desc: true },
+  { k: 'dmg', l: '伤害', get: (r) => r.w.dmg * r.w.pellets, show: (r) => `${fx(r.w.dmg, 1)}${r.w.pellets > 1 ? `×${r.w.pellets}` : ''}`, diff: ({ w }) => w.dmg, desc: true },
+  { k: 'head', l: '爆头', get: (r) => r.w.mult.head, show: (r) => `${fx(r.w.mult.head, 2)}x`, diff: ({ w }) => w.mult.head, desc: true },
+  { k: 'rpm', l: '射速', get: (r) => r.w.rpm, show: (r) => `${Math.round(r.w.rpm)}`, diff: ({ w }) => Math.round(w.rpm), desc: true },
+  { k: 'range', l: '一段射程', get: (r) => r.w.range, show: (r) => `${fx(r.w.range, 1)}m`, diff: ({ w }) => w.range, desc: true },
+  { k: 'vel', l: '初速', get: (r) => r.w.vel, show: (r) => `${Math.round(r.w.vel)}`, diff: ({ w }) => Math.round(w.vel), desc: true },
+  { k: 'mag', l: '弹匣', get: (r) => r.w.mag, show: (r) => (r.w.mag == null ? '—' : `${r.w.mag}`), diff: ({ w }) => w.mag, desc: true },
+  { k: 'ads', l: '开镜', get: (r) => r.v?.adsMs ?? null, show: (r) => (r.v ? `${r.v.adsMs}ms` : '—'), diff: ({ v }) => v?.adsMs ?? null },
   { k: 'btk', l: '致死枪数', get: (r) => r.t.btk, show: (r) => `${r.t.btk}` },
   { k: 'ttk', l: '实战 TTK', get: (r) => r.t.total, show: (r) => `${ms(r.t.total)}ms` },
   { k: 'rank', l: '综合排名', get: (r) => r.rank, show: (r) => (r.rank == null ? '—' : `#${r.rank + 1}`) },
 ]
-const SORTS: [Key, string][] = [['cls', '分类'], ['ttk', 'TTK'], ['rank', '排名'], ['dmg', '伤害'], ['rpm', '射速'], ['range', '射程'], ['vel', '初速'], ['mag', '弹匣']]
+const SORTS: [Key, string][] = [['cls', '分类'], ['ttk', 'TTK'], ['rank', '排名'], ['dmg', '伤害'], ['rpm', '射速'], ['range', '射程'], ['vel', '初速'], ['mag', '弹匣'], ['ads', '开镜']]
 
 /** 首页：全部枪械，按分类、兵种筛选，点表头排序，点枪名看详情和满改配装 */
 export default function Arsenal({ rows, s, set, items, open }: Props) {
@@ -75,8 +77,9 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
   }
   const arrow = (k: Key) => (sort.k === k ? (sort.desc ? ' ↓' : ' ↑') : '')
   const cell = (c: Col, r: Item) => {
-    const changed = full && c.diff && c.diff(r.w) !== c.diff(r.bare)
-    return { text: c.show ? c.show(r) : String(c.get(r) ?? '—'), changed, title: changed ? `裸枪 ${c.show!({ ...r, w: r.bare })}` : undefined }
+    const bare = { ...r, w: r.bare, v: r.bareV }
+    const changed = full && c.diff && c.diff(r) !== c.diff(bare)
+    return { text: c.show ? c.show(r) : String(c.get(r) ?? '—'), changed, title: changed ? `裸枪 ${c.show!(bare)}` : undefined }
   }
   const count = (c: string) => rows.filter((r) => r.w.cls === c).length
 
@@ -90,7 +93,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
           <span className="num text-2xl text-right">{s.distance}m</span>
         </label>
         <p className="text-xs text-mute md:col-span-2 -mt-1">
-          数值是{full ? `每把枪在当前条件下“理论最强”那套满改配装（握把、护木片等全往${s.aim === 'ads' ? '开镜' : '腰射'}一个方向堆，不代表实战综合最强）` : '裸枪（默认配件）'}的；TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
+          数值是{full ? `每把枪在当前条件下“理论最强”那套满改配装（握把、护木片等全往${s.aim === 'ads' ? '开镜' : '腰射'}一个方向堆，不代表实战综合最强）` : '裸枪（默认配件）'}的；TTK 按 {s.scene === 'meet' && items ? '遭遇战（含开镜时间）' : '架枪（不含开镜时间）'} · {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
           {full && <> 标<span className="text-acc">橙色</span>的数值是满改后跟裸枪不一样的（鼠标停留可看裸枪数值）。</>}
         </p>
       </div>
@@ -179,7 +182,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                 </div>
               </div>
               <dl className="grid grid-cols-3 gap-x-2 gap-y-1 mt-2">
-                {COLS.filter((c) => ['dmg', 'rpm', 'range', 'vel', 'mag', 'head'].includes(c.k)).map((c) => {
+                {COLS.filter((c) => ['dmg', 'rpm', 'range', 'ads', 'mag', 'head'].includes(c.k)).map((c) => {
                   const x = cell(c, r)
                   return (
                     <div key={c.k}>
