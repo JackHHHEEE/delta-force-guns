@@ -90,7 +90,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
           <span className="num text-2xl text-right">{s.distance}m</span>
         </label>
         <p className="text-xs text-mute md:col-span-2 -mt-1">
-          数值是{full ? `每把枪当前条件下最优那套满改配装（握把、护木片等按${s.aim === 'ads' ? '开镜' : '腰射'}优先挑）` : '裸枪（默认配件）'}的；TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
+          数值是{full ? `每把枪在当前条件下“理论最强”那套满改配装（握把、护木片等全往${s.aim === 'ads' ? '开镜' : '腰射'}一个方向堆，不代表实战综合最强）` : '裸枪（默认配件）'}的；TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
           {full && <> 标<span className="text-acc">橙色</span>的数值是满改后跟裸枪不一样的（鼠标停留可看裸枪数值）。</>}
         </p>
       </div>

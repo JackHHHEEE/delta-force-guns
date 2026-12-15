@@ -148,8 +148,11 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 <div className="my-2 max-w-[360px]"><AimToggle s={s} set={set} /></div>
                 <p className="text-xs text-mute mt-0.5">
                   {list.length > 1
-                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣各有侧重），按当前距离、命中和权重选了方案 ${pick + 1}。点其他方案可以看它怎么配。`
+                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣各有侧重），按当前距离、命中和权重算分最高的是方案 ${pick + 1}，标为“理论最强”。点其他方案可以看它怎么配。`
                     : '只有这一套对 TTK 最有利的配法。'}
+                </p>
+                <p className="text-xs text-mute mt-1 border-l-2 border-acc pl-2">
+                  “理论最强”只是数据上的极端：TTK 按设定的命中率、射速打满（连发、拉栓都按最快节奏）来算，后坐力不影响命中，握把、枪托等配件全部往{AIM_LABEL[s.aim]}一个方向堆（{s.aim === 'ads' ? '腰射精度、操控速度会明显下降' : '后坐力控制、据枪稳定性会明显下降'}），不代表实战综合最强。
                 </p>
               </div>
               {list.length > 1 && (
@@ -158,7 +161,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                     const tt = computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
                     return (
                       <button key={i} role="tab" aria-selected={i === view} aria-pressed={i === view} className="chip !min-h-[52px] flex-col !items-start !gap-0 !px-2.5" onClick={() => setView(i)}>
-                        <b className="text-[14px]">方案 {i + 1}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 当前最优</span>}</b>
+                        <b className="text-[14px]">方案 {i + 1}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 理论最强</span>}</b>
                         <span className="text-xs opacity-80 num">{ms(tt.total)}ms · 射程 {fx(c.cand.w.range, 1)}m · {Math.round(c.cand.w.rpm)}RPM{c.cand.w.mag != null ? ` · ${c.cand.w.mag}发` : ''}</span>
                       </button>
                     )
