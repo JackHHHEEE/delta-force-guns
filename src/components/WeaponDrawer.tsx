@@ -5,6 +5,7 @@ import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
 import { PLAY_LABEL, panelRule, playOf } from '../engine/loadout'
 import type { Play } from '../types'
 import { PlayToggle } from './ControlPanel'
+import { distinctVariants, reachOf, SAME_PCT, variantLabels } from '../engine/variants'
 import { Breakdown } from './TopCards'
 import { TtkFormula } from './Formula'
 import { TtkChart } from './Charts'
@@ -54,9 +55,19 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
 
   const id = list[0].cand.w.id
   const [view, setView] = useState(pick)
-  const [allTabs, setAllTabs] = useState(false)
   useEffect(() => setView(pick), [id, pick])
-  useEffect(() => setAllTabs(false), [id])
+  const play = playOf(s)
+  // 只列取舍明显不同的几套（差不多的合并），按特点起名；选中的放最前，其余按当前 TTK 从快到慢
+  const tabs = useMemo(() => {
+    const ws = list.map((c) => c.cand.w)
+    const idx = distinctVariants(ws, pick, s)
+    const names = variantLabels(idx, ws, list.map((c) => (play === 'meet' ? c.v?.adsMs ?? null : null)))
+    const tt = idx.map((i) => ({ i, name: names.get(i)!, t: computeTtk(ws[i], s.distance, s.hp, s.hit, s.dist, s.acc).total }))
+    return [tt[0], ...tt.slice(1).sort((a, b) => a.t - b.t)]
+  }, [list, pick, s, play])
+  useEffect(() => {
+    if (!tabs.some((x) => x.i === view)) setView(pick)
+  }, [tabs, view, pick])
   const cur = list[Math.min(view, list.length - 1)]
   const w = cur.cand.w
   const v = cur.v
@@ -64,14 +75,6 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
 
   const t = computeTtk(w, s.distance, s.hp, s.hit, s.dist, s.acc)
   const tb = computeTtk(bare.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
-  const play = playOf(s)
-  // 方案标签：选中的放最前，其余按当前 TTK 从快到慢；太多时先显示 6 个
-  const tabs = useMemo(() => {
-    const tt = list.map((c, i) => ({ i, t: computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc).total }))
-    return [tt[pick], ...tt.filter((x) => x.i !== pick).sort((a, b) => a.t - b.t)].filter(Boolean)
-  }, [list, pick, s.distance, s.hp, s.hit, s.dist, s.acc])
-  const TABS = 6
-  const shown = allTabs ? tabs : tabs.slice(0, TABS).concat(tabs.slice(TABS).filter((x) => x.i === view))
   const rows = useMemo(() => {
     const a = ttkCurve(w, s.hp, 'chest', s.dist, s.acc)
     const b = ttkCurve(w, s.hp, 'oneHead', s.dist, s.acc)
@@ -166,30 +169,27 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 <h3 className="font-bold">满改配装</h3>
                 <div className="my-2 max-w-[420px]"><PlayToggle s={s} set={set} /></div>
                 <p className="text-sm text-mute">
-                  {list.length > 1
-                    ? `${list.length} 套不同取舍的满改（射程、射速、弹匣、开镜速度各有侧重），按当前打法、距离、命中和权重算分最高的是方案 ${pick + 1}（理论最强），点其他方案看怎么配。`
-                    : '只有这一套对 TTK 最有利的配法。'}
+                  {tabs.length > 1
+                    ? `差不多的配法已合并，剩 ${tabs.length} 套各有所长，按特点命名；“理论最强”是当前设置下综合分最高的那套。`
+                    : list.length > 1 ? `其余 ${list.length - 1} 种配法和这套差不多或全面更差，只列这一套。` : '只有这一套对 TTK 最有利的配法。'}
+                  {list.length > 1 && <span className="text-xs">（各距离实战 TTK 相差不到 {Math.round(SAME_PCT * 100)}%、弹匣少不到 20% 算差不多）</span>}
                 </p>
                 <p className="text-xs text-mute mt-1.5 border-l-2 border-acc pl-2">
                   “理论最强”只是数据上的极端：射速、命中率按设定打满，后坐力不影响命中；握把、枪托等按当前打法往一个方向挑（{TRADEOFF[play]}），不代表实战综合最强。
                 </p>
               </div>
-              {list.length > 1 && (
+              {tabs.length > 1 && (
                 <div className="flex flex-wrap gap-1.5" role="tablist">
-                  {shown.map(({ i, t: total }) => {
-                    const c = list[i]
+                  {tabs.map(({ i, name, t: total }) => {
+                    const x = list[i].cand.w
+                    const v = list[i].v
                     return (
                       <button key={i} role="tab" aria-selected={i === view} aria-pressed={i === view} className="chip !min-h-[52px] flex-col !items-start !gap-0 !px-2.5" onClick={() => setView(i)}>
-                        <b className="text-[14px]">方案 {i + 1}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 理论最强</span>}</b>
-                        <span className="text-xs opacity-80 num">{ms(total)}ms · 射程 {fx(c.cand.w.range, 1)}m · {Math.round(c.cand.w.rpm)}RPM{c.cand.w.mag != null ? ` · ${c.cand.w.mag}发` : ''}{c.v ? ` · 开镜${c.v.adsMs}` : ''}</span>
+                        <b className="text-[14px]">{name}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 理论最强</span>}</b>
+                        <span className="text-xs opacity-80 num">{ms(total)}ms · 射程 {fx(reachOf(x), 1)}m · {Math.round(x.rpm)}RPM{x.mag != null ? ` · ${x.mag}发` : ''}{v && play === 'meet' ? ` · 开镜${v.adsMs}` : ''}</span>
                       </button>
                     )
                   })}
-                  {tabs.length > TABS && (
-                    <button className="chip !min-h-[52px] !px-3 text-sm" aria-expanded={allTabs} onClick={() => setAllTabs((x) => !x)}>
-                      {allTabs ? '收起' : `全部 ${tabs.length} 套`}
-                    </button>
-                  )}
                 </div>
               )}
               <BuildList v={v!} items={lo!.items} />

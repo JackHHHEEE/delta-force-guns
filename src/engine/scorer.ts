@@ -57,6 +57,16 @@ function scorer(pool: Row[], s: Settings) {
   }
 }
 
+/**
+ * 同一把枪的两套配装：a 是否全面不差于 b（当前距离、拉远 20m、首发爆头的 TTK 都不慢，弹匣续航、初速都不低）且至少一项更好。
+ * “距离容错”按快慢的比值打分，一套处处更慢但曲线更平的配装可能分更高，挑配装时先排除这种
+ */
+function dominates(a: Row, b: Row): boolean {
+  const ka = a.killsPerMag ?? 0, kb = b.killsPerMag ?? 0
+  const pairs: [number, number][] = [[b.ttk.total, a.ttk.total], [b.ttkFar.total, a.ttkFar.total], [b.ttkHead.total, a.ttkHead.total], [ka, kb], [a.w.vel, b.w.vel]]
+  return pairs.every(([x, y]) => y <= x + 1e-6) && pairs.some(([x, y]) => y < x - 1e-6)
+}
+
 /** a 是否比 b 更好：分高者胜，同分取 TTK 快，再同取面板属性总和高 */
 function better(a: { score: number; r: Row }, b: { score: number; r: Row }) {
   if (Math.abs(a.score - b.score) > 1e-6) return a.score > b.score
@@ -82,7 +92,8 @@ export function scoreAll(cands: Cand[][], s: Settings): { ranked: Ranked[]; excl
 
   const picks = rows.map((list, wi) => {
     // 被门槛排除的枪也挑一套（TTK 最快的）用来画曲线、在列表里展示
-    const pool = ok[wi].length ? ok[wi] : list
+    const raw = ok[wi].length ? ok[wi] : list
+    const pool = raw.filter((r) => !raw.some((o) => o !== r && dominates(o, r)))
     const rate = ok[wi].length && first ? (r: Row) => first(r).score : (r: Row) => -r.ttk.total
     let best: { score: number; r: Row } | null = null
     for (const r of pool) {

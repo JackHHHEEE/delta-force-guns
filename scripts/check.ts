@@ -6,6 +6,9 @@ import { rank } from '../src/engine/rank'
 import { aimScore, applyVariant, buildCands, forAim, sideOf } from '../src/engine/loadout'
 import { MEET_KEY } from '../src/types'
 import { PLAY_SETTINGS, playOf } from '../src/engine/loadout'
+import { candidatesOf, PLAYS } from '../src/engine/loadout'
+import { distinctVariants, variantLabels } from '../src/engine/variants'
+import { TOLERANCE_STEP } from '../src/engine/scorer'
 
 const data: Dataset = JSON.parse(readFileSync(new URL('../public/data/weapons_mp.json', import.meta.url), 'utf8'))
 const byId = new Map(data.weapons.map((w) => [w.id, w]))
@@ -156,6 +159,73 @@ ok(nk('M1014霰弹枪', 35) && nk('725双管霰弹枪', 20) && !nk('725双管霰
 const r35all = rank({ seq: 0, cands: full, settings: { ...settings, classes: [] }, curveIds: [] })
 ok(r35all.ranked.every((r) => !r.ttk.noKill) && r35all.noKill > 0, `35m 全分类排名：一匣打不死的 ${r35all.noKill} 把不入榜`)
 ok(rateAt(byName('R93'), 0) === 0.8 && rateAt(byName('R93'), 45) === 1, 'R93：长度为 0 的满伤段跳过，0m 起 80%，30~60m 100%')
+
+// 挑配装：现在、拉远 20m、首发爆头都更慢，弹匣续航、初速也不更好的那套不当选（“距离容错”按比值打分，会偏爱处处更慢但更平的配法）
+let domBad = 0, domN = 0
+for (const play of PLAYS) {
+  const { aim, scene } = PLAY_SETTINGS[play]
+  const meet = scene === 'meet'
+  const cands = buildCands(data.weapons, forAim(file, aim, meet), 'full', aim, meet)
+  for (const d of [15, 35, 65]) for (const hit of ['chest', 'custom'] as const) {
+    const st = { ...settings, ...PLAY_SETTINGS[play], distance: d, hit }
+    const r = rank({ seq: 0, cands, settings: st, curveIds: [] })
+    for (const x of r.ranked) {
+      const list = cands[data.weapons.findIndex((w) => w.id === x.id)]
+      const m = (w: (typeof list)[0]['w']) => {
+        const t = computeTtk(w, d, st.hp, hit, dist, st.acc)
+        return [t.total, computeTtk(w, d + TOLERANCE_STEP, st.hp, hit, dist, st.acc).total, computeTtk(w, d, st.hp, 'oneHead', dist, st.acc).total, -((w.mag ?? 0) / t.shots), -w.vel]
+      }
+      const me = m(list[x.pick].w)
+      domN++
+      if (list.some((c, j) => j !== x.pick && !computeTtk(c.w, d, st.hp, hit, dist, st.acc).noKill && (() => { const o = m(c.w); return o.every((v, k) => v <= me[k] + 1e-6) && o.some((v, k) => v < me[k] - 1e-6) })())) domBad++
+    }
+  }
+}
+ok(!domBad, `选中的配装不会被同一把枪的另一套全面压制（${domN} 次挑选）${domBad ? `，${domBad} 次被压制` : ''}`)
+const marlin = data.weapons.find((w) => w.name.startsWith('Marlin'))!
+const rFar = rank({ seq: 0, cands: full, settings: { ...settings, distance: 65, hit: 'custom' }, curveIds: [] })
+const marlinT = rFar.ranked.find((x) => x.id === marlin.id)!.ttk.total
+ok(marlinT < 700, `Marlin 65m 自定义部位：选 ${marlinT.toFixed(0)}ms 那套（以前会选处处更慢、但拉远后变化小的 980ms）`)
+
+// 详情页：差不多的配法合并，剩下的按特点命名
+let listed = 0, totalV = 0, labelBad: string[] = []
+for (const play of PLAYS) {
+  const { aim, scene } = PLAY_SETTINGS[play]
+  const meet = scene === 'meet'
+  const lo2 = forAim(file, aim, meet)
+  for (const d of [15, 35, 65]) {
+    const st = { ...settings, ...PLAY_SETTINGS[play], distance: d }
+    const r = rank({ seq: 0, cands: buildCands(data.weapons, lo2, 'full', aim, meet), settings: st, curveIds: [] })
+    for (const w of data.weapons) {
+      const list = candidatesOf(w, lo2, 'full', aim, meet)
+      const ws = list.map((c) => c.cand.w)
+      const pick = r.picks[w.id] ?? 0
+      const idx = distinctVariants(ws, pick, st)
+      const names = variantLabels(idx, ws, list.map((c) => (meet ? c.v?.adsMs ?? null : null)))
+      const ns = idx.map((i) => names.get(i)!)
+      listed += idx.length
+      totalV += ws.length
+      if (idx[0] !== pick || new Set(ns).size !== ns.length || ns.some((n) => !n || n.includes('方案'))) labelBad.push(`${w.name} ${play} ${d}m：${ns.join('，')}`)
+    }
+  }
+}
+ok(!labelBad.length, `详情页：${totalV} 套合并成 ${listed} 套，理论最强那套一定列出、排第一，名字不重复${labelBad.length ? `：${labelBad.slice(0, 3).join('；')}` : ''}`)
+const akmLabels = (play: 'hold' | 'meet') => {
+  const { aim, scene } = PLAY_SETTINGS[play]
+  const meet = scene === 'meet'
+  const lo2 = forAim(file, aim, meet)
+  const akm = byName('AKM')
+  const st = { ...settings, ...PLAY_SETTINGS[play] }
+  const r = rank({ seq: 0, cands: buildCands(data.weapons, lo2, 'full', aim, meet), settings: st, curveIds: [] })
+  const list = candidatesOf(akm, lo2, 'full', aim, meet)
+  const ws = list.map((c) => c.cand.w)
+  const idx = distinctVariants(ws, r.picks[akm.id], st)
+  const names = variantLabels(idx, ws, list.map((c) => (meet ? c.v?.adsMs ?? null : null)))
+  return { n: list.length, names: idx.map((i) => names.get(i)!) }
+}
+const akmMeet = akmLabels('meet'), akmHold = akmLabels('hold')
+ok(akmMeet.n === 14 && akmMeet.names.length <= 4 && akmMeet.names.includes('开镜快') && akmMeet.names.includes('弹匣大') && akmHold.names.length === 1,
+  `AKM 35m：遭遇战 ${akmMeet.n} 套 → ${akmMeet.names.join(' / ')}；架枪只列 ${akmHold.names.length} 套`)
 
 // 页面上的算式：各项整数加起来正好等于总 TTK；击发耗时按“间隔 × 个数”拆段后加起来等于 firingMs
 let formulaN = 0, partsBad = 0, termsBad = 0
