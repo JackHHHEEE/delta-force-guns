@@ -112,3 +112,55 @@ export function ttkCurve(
   for (let d = 0; d <= maxD; d += step) out.push(Math.round(computeTtk(w, d, hp, hit, dist, acc).total))
   return out
 }
+
+export type TtkPartKey = 'pre' | 'trigger' | 'fire' | 'travel'
+
+/**
+ * 公式里显示的各项：四舍五入成整数毫秒，且加起来正好等于四舍五入后的总 TTK（最大余数法），
+ * 这样页面上“a + b + c + d = 总数”永远对得上。架枪（没有开镜时间）不含 pre。
+ */
+export function ttkParts(t: TtkResult): { k: TtkPartKey; v: number }[] {
+  const raw: [TtkPartKey, number][] = [
+    ...(t.preMs > 0 ? [['pre', t.preMs] as [TtkPartKey, number]] : []),
+    ['trigger', t.triggerMs],
+    ['fire', t.firingMs],
+    ['travel', t.travelMs],
+  ]
+  const out = raw.map(([k, x]) => ({ k, v: Math.floor(x + 1e-9), frac: x - Math.floor(x + 1e-9) }))
+  let left = Math.round(t.total) - out.reduce((a, p) => a + p.v, 0)
+  for (const p of [...out].sort((a, b) => b.frac - a.frac)) {
+    if (left <= 0) break
+    p.v += 1
+    left -= 1
+  }
+  return out.map(({ k, v }) => ({ k, v }))
+}
+
+/** 击发耗时的一段：间隔 gap 毫秒 × n 个 */
+export interface FireTerm {
+  kind: 'normal' | 'inner' | 'gap' | 'fast' | 'later' | 'scaled'
+  gap: number
+  n: number
+  rpm?: number
+  scale?: number
+}
+
+/** 把开 shots 发的击发耗时拆成“间隔 × 个数”，用于显示算式；各段 gap × n 加起来等于 firingMs(w, shots) */
+export function firingTerms(w: Weapon, shots: number): FireTerm[] {
+  const n = Math.max(0, shots - 1)
+  const m = w.mech
+  let out: FireTerm[]
+  if (m.type === 'burst') {
+    const g = Math.floor(n / m.size)
+    out = [{ kind: 'inner', gap: 60000 / m.innerRpm, n: n - g, rpm: m.innerRpm }, { kind: 'gap', gap: m.gapMs, n: g }]
+  } else if (m.type === 'firstShots') {
+    const f = Math.min(n, Math.max(0, m.count - 1))
+    out = [{ kind: 'fast', gap: 60000 / m.rpm, n: f, rpm: m.rpm }, { kind: 'later', gap: 60000 / m.laterRpm, n: n - f, rpm: m.laterRpm }]
+  } else if (m.type === 'scaled') {
+    out = Array.from({ length: n }, (_, j) => {
+      const sc = m.scales[j] ?? m.sustained
+      return { kind: 'scaled' as const, gap: (60000 / w.rpm) * sc, n: 1, scale: sc }
+    })
+  } else out = [{ kind: 'normal', gap: 60000 / w.rpm, n, rpm: w.rpm }]
+  return out.filter((x) => x.n > 0)
+}

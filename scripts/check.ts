@@ -1,7 +1,7 @@
 /** 自检：数据抽检 + 射击机制 + 全量排名耗时。用法：npm run check */
 import { readFileSync } from 'node:fs'
 import type { Dataset, LoadoutsFile, Settings } from '../src/types'
-import { computeTtk, firingMs, rateAt } from '../src/engine/ttk'
+import { computeTtk, firingMs, firingTerms, rateAt, ttkParts } from '../src/engine/ttk'
 import { rank } from '../src/engine/rank'
 import { aimScore, applyVariant, buildCands, forAim } from '../src/engine/loadout'
 
@@ -128,6 +128,24 @@ const r35m = rank({ seq: 0, cands: meetAds, settings: { ...settings, scene: 'mee
 console.log('35m 遭遇战（开镜偏好）前 5：', r35m.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
 const r35h = rank({ seq: 0, cands: meetHip, settings: { ...settings, aim: 'hip', scene: 'meet' }, curveIds: [] })
 console.log('35m 遭遇战（腰射偏好）前 5：', r35h.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms（开镜 ${r.ttk.preMs}）`).join('，'))
+
+// 页面上的算式：各项整数加起来正好等于总 TTK；击发耗时按“间隔 × 个数”拆段后加起来等于 firingMs
+let formulaN = 0, partsBad = 0, termsBad = 0
+for (const set of [full, bare, meetAds, meetHip]) for (const list of set) for (const c of list) {
+  for (const d of [0, 7, 25, 35, 60, 100]) for (const hit of ['chest', 'oneHead', 'custom'] as const) for (const acc of [100, 75, 33]) {
+    const t = computeTtk(c.w, d, 100, hit, dist, acc)
+    const p = ttkParts(t)
+    formulaN++
+    if (p.reduce((a, x) => a + x.v, 0) !== Math.round(t.total) || p.some((x) => x.v < 0) || p.some((x) => x.k === 'pre') !== t.preMs > 0) partsBad++
+    if (Math.abs(firingTerms(c.w, t.shots).reduce((a, x) => a + x.gap * x.n, 0) - t.firingMs) > 1e-6) termsBad++
+  }
+}
+ok(!partsBad, `算式各项取整后加起来等于总 TTK（${formulaN} 组：全部候选 × 6 个距离 × 3 种命中 × 3 档命中率）${partsBad ? `，${partsBad} 组不等` : ''}`)
+ok(!termsBad, `击发耗时拆成“间隔 × 个数”后加起来等于逐发累计的结果${termsBad ? `，${termsBad} 组不等` : ''}`)
+const m4meet = meetHip[data.weapons.indexOf(m4)][r10m.picks[m4.id]].w
+const ex = computeTtk(m4meet, 10, 100, 'chest', dist, 75)
+const LBL = { pre: '开镜', trigger: '扳机', fire: '击发', travel: '飞行' }
+console.log(`算式示例（M4A1 遭遇战 10m 命中率 75%）：${ttkParts(ex).map((x) => `${LBL[x.k]} ${x.v}${x.k === 'fire' ? `（${ex.shots} 发）` : ''}`).join(' + ')} = ${Math.round(ex.total)} ms`)
 
 const att = JSON.parse(readFileSync(new URL('../public/data/attachments_mp.json', import.meta.url), 'utf8')) as {
   items: Record<string, [string, string, string]>

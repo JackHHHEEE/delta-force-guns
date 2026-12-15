@@ -5,6 +5,7 @@ import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
 import { AIM_DESC, AIM_LABEL, SCENE_DESC } from '../engine/loadout'
 import { AimToggle } from './ControlPanel'
 import { Breakdown } from './TopCards'
+import { TtkFormula } from './Formula'
 import { TtkChart } from './Charts'
 import Attachments from './Attachments'
 import { BuildList, FeelTable, PanelBars } from './Build'
@@ -145,11 +146,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
               )}
             </div>
             <div className="mt-3"><Breakdown t={t} /></div>
-            {w.pellets > 1 && (
-              <p className="text-xs text-mute mt-2">
-                霰弹枪：当前距离估算命中 {fx(hits)} / {w.pellets} 颗弹丸。一段射程内按全中，之后按 (一段射程 ÷ 距离)² 粗略估算。
-              </p>
-            )}
+            <div className="mt-3"><TtkFormula w={w} t={t} s={s} adsMs={v?.adsMs ?? bare.v?.adsMs} /></div>
           </section>
 
           {full ? (
@@ -216,7 +213,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, 
                 </div>
               )}
               <p className="text-xs text-mute">
-                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 不分开镜还是腰射，面板属性也不参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
+                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 公式本身不分开镜还是腰射射击；遭遇战会算上这套配装的开镜时间，所以开镜、腰射两种挑法在遭遇战下 TTK 可能不同。面板属性不直接参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
               </p>
             </section>
           ) : (

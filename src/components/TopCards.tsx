@@ -1,4 +1,6 @@
+import { Fragment } from 'react'
 import { CLS_COLOR, SERIES_COLORS, fx, ms } from '../constants'
+import { ttkParts, type TtkPartKey } from '../engine/ttk'
 import { DIMS, DIM_LABEL, type Aim, type Loadouts, type Ranked, type TtkResult, type Variant, type Weapon } from '../types'
 import { BuildLine } from './Build'
 
@@ -14,26 +16,34 @@ interface Props {
   open: (id: string) => void
 }
 
+const PART: Record<TtkPartKey, { l: string; c: string }> = {
+  pre: { l: '开镜', c: '#4a96d4' },
+  trigger: { l: '扳机延迟', c: '#a2a7a1' },
+  fire: { l: '击发', c: '#323b35' },
+  travel: { l: '飞行', c: '#f0532d' },
+}
+
+/** TTK 构成条 + 代入数字的算式：开镜 + 扳机延迟 + 击发（N 发）+ 飞行 = 总数 */
 export function Breakdown({ t }: { t: TtkResult }) {
-  const parts = [
-    ...(t.preMs > 0 ? [{ l: '开镜', v: t.preMs, c: '#4a96d4' }] : []),
-    { l: '扳机延迟', v: t.triggerMs, c: '#a2a7a1' },
-    { l: '击发', v: t.firingMs, c: '#323b35' },
-    { l: '飞行', v: t.travelMs, c: '#f0532d' },
-  ]
+  const parts = ttkParts(t)
   const total = t.total || 1
   return (
     <div>
       <div className="flex h-2.5 bg-track overflow-hidden">
-        {parts.map((p) => p.v > 0 && <span key={p.l} style={{ width: `${(p.v / total) * 100}%`, background: p.c }} />)}
+        {parts.map((p) => p.v > 0 && <span key={p.k} style={{ width: `${(p.v / total) * 100}%`, background: PART[p.k].c }} />)}
       </div>
-      <div className="flex flex-wrap gap-x-3 text-xs text-mute mt-1">
-        {parts.map((p) => (
-          <span key={p.l} className="inline-flex items-center gap-1">
-            <i className="dot" style={{ background: p.c }} />{p.l} <b className="num text-sm text-ink font-semibold">{ms(p.v)}</b>
-          </span>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-mute mt-1" aria-label="实战 TTK 算式">
+        {parts.map((p, i) => (
+          <Fragment key={p.k}>
+            {i > 0 && <span aria-hidden>+</span>}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <i className="dot" style={{ background: PART[p.k].c }} />{PART[p.k].l} <b className="num text-sm text-ink font-semibold">{p.v}</b>
+              {p.k === 'fire' && <span>（{t.shots} 发）</span>}
+            </span>
+          </Fragment>
         ))}
-      </div>
+        <span className="whitespace-nowrap">= <b className="num text-sm text-acc font-semibold">{ms(t.total)}</b> ms</span>
+      </p>
     </div>
   )
 }

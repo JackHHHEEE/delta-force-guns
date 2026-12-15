@@ -6,6 +6,7 @@ import Arsenal, { type ArsenalRow } from './components/Arsenal'
 import RankList from './components/RankList'
 import WeaponDrawer, { type Choice } from './components/WeaponDrawer'
 import { BuildLine } from './components/Build'
+import { TTK_FORMULA, TTK_TERMS } from './components/Formula'
 import { DEFAULT_SETTINGS, PRESETS, SERIES_COLORS, load, ms, save } from './constants'
 import { TOP_N } from './engine/rank'
 import { AIM_LABEL, buildCands, candidatesOf, forAim } from './engine/loadout'
@@ -209,6 +210,13 @@ export default function App() {
               {full && leadV && activeLo && (
                 <p className="mt-2 text-[15px]"><span className="text-mute mr-1.5">配法：</span><BuildLine v={leadV} items={activeLo.items} aim={s.aim} /></p>
               )}
+              <div className="mt-3 border-l-4 border-acc bg-soft/60 px-3 py-2">
+                <p className="font-bold text-[clamp(16px,1.6vw,19px)]">{TTK_FORMULA[meet && activeLo ? 'meet' : 'hold']}</p>
+                <p className="text-sm text-mute mt-0.5">
+                  {TTK_TERMS}{meet && activeLo ? '；开镜时间取这套配装的实际毫秒数' : ''}。
+                  每张卡片的 TTK 下面是代入后的算式，点开详情能看到每一项怎么算出来的。
+                </p>
+              </div>
               {res && (
                 <p className="text-mute mt-2">
                   在 {res.ranked.length} 把候选武器中排名{res.excluded ? `（${res.excluded} 把被分类、兵种或门槛排除）` : ''}
@@ -224,7 +232,7 @@ export default function App() {
             <section className="grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
               <div className="card p-4">
                 <h3 className="font-bold">距离-TTK 曲线</h3>
-                <p className="text-sm text-mute mb-2">0~100m，含扳机延迟与子弹飞行时间；虚线是你加入对比的武器</p>
+                <p className="text-sm text-mute mb-2">0~100m 的实战 TTK，含扳机延迟与子弹飞行时间{meet && activeLo ? '、开镜时间' : ''}；虚线是你加入对比的武器</p>
                 {res && <TtkChart rows={res.curves} series={series} distance={s.distance} />}
               </div>
               <div className="card p-4">
@@ -270,8 +278,13 @@ function Footer({ full, imported, restore, pick }: { full: boolean; imported: bo
   return (
     <footer className="border-t border-line pt-5 pb-10 text-sm text-mute grid gap-2">
       <p><b className="text-ink">数据</b>：裸枪参数来自《三角洲行动》完整实测数据总表（全面战场 MP）；配件属性、槽位联动和计算公式来自 dfttk.com 的武器包，裸枪按 dfttk 算出的伤害、射速、射程、初速、衰减与数据表一致，弹匣按游戏默认弹匣。</p>
-      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套；排名时每把枪挑当前距离、命中和权重下综合分最高的一套。TTK 不分开镜还是腰射；不影响 TTK 的配件（握把、护木片、枪托等）按你选的偏好挑：开镜 = 后坐力控制、据枪稳定性各 1 份 + 操控速度半份，腰射 = 腰际射击精度、操控速度各 1 份 + 后坐力控制半份。瞄具不参与，战术设备开启后的属性不计；面板属性不参与评分。{full ? '' : ' 当前是裸枪模式。'}</p>
-      <p><b className="text-ink">TTK</b>：实战 TTK = 扳机延迟 + 击发耗时 + 距离 ÷ 初速；击发耗时按“致死枪数 ÷ 命中率”需要开火的发数计算，连发、前几发高射速、逐发变速都逐发累计间隔。纯打胸口按上胸倍率。霰弹枪弹丸命中数是估算。</p>
+      <p><b className="text-ink">实战 TTK</b>：架枪（已经开好镜）= 扳机延迟 + 击发耗时 + 飞行时间；遭遇战（突然遇敌先开镜）= 开镜时间 + 扳机延迟 + 击发耗时 + 飞行时间。</p>
+      <p>
+        <b className="text-ink">每一项</b>：致死枪数按每发伤害 = 伤害 × 距离衰减 × 部位倍率（霰弹枪再乘估算的命中弹丸数）累计到打空血量，纯打胸口按上胸倍率，首发爆头只有第一发按头部；
+        开火发数 = 致死枪数 ÷ 命中率，向上取整（打空的也要开）；击发耗时 = 第 1 发到最后一发之间的射击间隔之和，连发、前几发高射速、逐发变速都逐发累计；
+        飞行时间 = 距离 ÷ 枪口初速；开镜时间按 dfttk 的操控速度曲线换算成这套配装的毫秒数。后坐力和散布不直接算进命中，由你设的命中率代替。每把枪详情里都有代入数字的逐项算式。
+      </p>
+      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套，再加上开镜更快的几种取舍（遭遇战用）；排名时每把枪挑当前场景、距离、命中和权重下综合分最高的一套。不影响 TTK 的配件（握把、护木片、枪托等）按你选的偏好挑：开镜 = 后坐力控制、据枪稳定性各 1 份 + 操控速度半份，腰射 = 腰际射击精度、操控速度各 1 份 + 后坐力控制半份。瞄具不参与，战术设备开启后的属性不计；面板分不直接参与评分，只通过开镜时间影响遭遇战 TTK。{full ? '' : ' 当前是裸枪模式。'}</p>
       <p className="flex flex-wrap gap-3 items-center pt-1">
         <button className="underline underline-offset-4 min-h-[36px]" onClick={pick}>导入/更新 JSON 数据</button>
         {imported && <button className="underline underline-offset-4 min-h-[36px]" onClick={restore}>恢复内置数据</button>}
