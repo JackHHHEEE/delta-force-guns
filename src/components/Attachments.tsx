@@ -56,7 +56,7 @@ export default function Attachments({ weaponId }: { weaponId: string }) {
         </span>
       </div>
       <p className="text-xs text-mute mb-3">
-        全面战场可选配件，按槽位列出；枪口、导轨等要先装上对应的枪管或护木才能用。只有名称和品质，不含属性数值。数据来自 dfttk.com。
+        全面战场全部可选配件，按槽位列出；枪口、导轨等要先装上对应的枪管或护木才能用。满改用到哪几件见上方“满改配装”。数据来自 dfttk.com。
       </p>
 
       {error && <p className="text-sm text-acc">配件数据加载失败，刷新页面再试。</p>}

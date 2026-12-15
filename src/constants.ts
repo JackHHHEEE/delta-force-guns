@@ -47,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxTtk: null,
   minMag: null,
   weights: PRESETS[1].weights,
+  build: 'full',
 }
 
 export const ms = (x: number) => `${Math.round(x)}`

@@ -1,13 +1,11 @@
-import type { HitDist, HitMode, Tune, TtkResult, Weapon } from '../types'
+import type { HitDist, HitMode, TtkResult, Weapon } from '../types'
 
-const NO_TUNE: Tune = { rangeMul: 1, velMul: 1 }
 const MAX_SHOTS = 300
 
-/** 距离 d 处的伤害衰减系数；射程倍率按比例放大每一段的距离边界。段上限含端点（一段 25m 指 25m 处仍满伤）。 */
-export function rateAt(w: Weapon, d: number, tune: Tune = NO_TUNE): number {
+/** 距离 d 处的伤害衰减系数。段上限含端点（一段 25m 指 25m 处仍满伤）。 */
+export function rateAt(w: Weapon, d: number): number {
   for (const f of w.falloff) {
-    const to = f.to == null ? null : f.to * tune.rangeMul
-    if (to == null || d <= to) return f.rate
+    if (f.to == null || d <= f.to) return f.rate
   }
   return w.falloff[w.falloff.length - 1]?.rate ?? 1
 }
@@ -19,6 +17,7 @@ export function firingMs(w: Weapon, n: number): number {
   for (let i = 2; i <= n; i++) {
     if (m.type === 'firstShots') t += 60000 / (i <= m.count ? m.rpm : m.laterRpm)
     else if (m.type === 'burst') t += (i - 1) % m.size === 0 ? m.gapMs : 60000 / m.innerRpm
+    else if (m.type === 'scaled') t += (60000 / w.rpm) * (m.scales[i - 2] ?? m.sustained)
     else t += 60000 / w.rpm
   }
   return t
@@ -28,15 +27,15 @@ export function firingMs(w: Weapon, n: number): number {
  * 霰弹枪命中弹丸数的粗略估算：一段射程内全部命中，之后按 (一段射程 ÷ 距离)² 衰减（弹丸散布面积随距离平方增大）。
  * 表中没有散布数据，这只是估算。
  */
-export function pelletsHit(w: Weapon, d: number, tune: Tune = NO_TUNE): number {
+export function pelletsHit(w: Weapon, d: number): number {
   if (w.pellets <= 1) return 1
-  const r = w.range * tune.rangeMul
+  const r = w.range
   return d <= r ? w.pellets : w.pellets * (r / d) ** 2
 }
 
 /** 单发对某部位的伤害；霰弹枪乘以估算命中的弹丸数 */
-export function shotDamage(w: Weapon, d: number, partMult: number, tune: Tune = NO_TUNE): number {
-  return w.dmg * rateAt(w, d, tune) * partMult * pelletsHit(w, d, tune)
+export function shotDamage(w: Weapon, d: number, partMult: number): number {
+  return w.dmg * rateAt(w, d) * partMult * pelletsHit(w, d)
 }
 
 export function expectedMult(w: Weapon, dist: HitDist): number {
@@ -65,13 +64,12 @@ export function computeTtk(
   hp: number,
   hit: HitMode,
   dist: HitDist,
-  tune: Tune = NO_TUNE,
   acc = 100,
 ): TtkResult {
-  const rate = rateAt(w, d, tune)
-  const body = shotDamage(w, d, w.mult.upper, tune)
-  const head = shotDamage(w, d, w.mult.head, tune)
-  const custom = hit === 'custom' ? shotDamage(w, d, expectedMult(w, dist), tune) : 0
+  const rate = rateAt(w, d)
+  const body = shotDamage(w, d, w.mult.upper)
+  const head = shotDamage(w, d, w.mult.head)
+  const custom = hit === 'custom' ? shotDamage(w, d, expectedMult(w, dist)) : 0
 
   const perShot: number[] = []
   let left = hp
@@ -84,7 +82,7 @@ export function computeTtk(
   const btk = perShot.length
   const shots = Math.max(btk, Math.ceil((btk * 100) / Math.max(1, acc) - 1e-9))
   const fire = firingMs(w, shots)
-  const travel = d > 0 ? (d / (w.vel * tune.velMul)) * 1000 : 0
+  const travel = d > 0 ? (d / w.vel) * 1000 : 0
   return {
     btk,
     shots,
@@ -104,12 +102,11 @@ export function ttkCurve(
   hp: number,
   hit: HitMode,
   dist: HitDist,
-  tune: Tune = NO_TUNE,
   acc = 100,
   maxD = 100,
   step = 1,
 ): number[] {
   const out: number[] = []
-  for (let d = 0; d <= maxD; d += step) out.push(Math.round(computeTtk(w, d, hp, hit, dist, tune, acc).total))
+  for (let d = 0; d <= maxD; d += step) out.push(Math.round(computeTtk(w, d, hp, hit, dist, acc).total))
   return out
 }

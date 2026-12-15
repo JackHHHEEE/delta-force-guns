@@ -43,6 +43,16 @@ export default function ControlPanel({ s, set, reset }: Props) {
   return (
     <div className="grid gap-6">
       <section>
+        <h3 className="label mb-2">配装</h3>
+        <BuildToggle s={s} set={set} />
+        <p className="text-xs text-mute mt-1.5">
+          {s.build === 'full'
+            ? '满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速等按 dfttk 公式算）。'
+            : '裸枪：只装默认配件。'}
+        </p>
+      </section>
+
+      <section>
         <h3 className="label mb-2">快捷场景</h3>
         <div className="grid grid-cols-3 gap-2">
           {PRESETS.map((p) => (
@@ -152,6 +162,15 @@ export default function ControlPanel({ s, set, reset }: Props) {
       </section>
 
       <button className="btn" onClick={reset}>恢复默认设置</button>
+    </div>
+  )
+}
+
+export function BuildToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2" role="group" aria-label="配装">
+      <button className="chip justify-center" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>满改（理论最强）</button>
+      <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
     </div>
   )
 }

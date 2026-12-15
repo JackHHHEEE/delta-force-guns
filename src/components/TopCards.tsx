@@ -1,9 +1,14 @@
 import { CLS_COLOR, SERIES_COLORS, fx, ms } from '../constants'
-import { DIMS, DIM_LABEL, type Ranked, type TtkResult, type Weapon } from '../types'
+import { DIMS, DIM_LABEL, type Loadouts, type Ranked, type TtkResult, type Variant, type Weapon } from '../types'
+import { BuildLine } from './Build'
 
 interface Props {
   top: Ranked[]
+  /** 每把枪当前选用的那一套（已套用配装参数） */
   byId: Map<string, Weapon>
+  variantOf: (id: string) => Variant | null
+  items: Loadouts['items'] | null
+  full: boolean
   distance: number
   open: (id: string) => void
 }
@@ -31,7 +36,7 @@ export function Breakdown({ t }: { t: TtkResult }) {
   )
 }
 
-export default function TopCards({ top, byId, distance, open }: Props) {
+export default function TopCards({ top, byId, variantOf, items, full, distance, open }: Props) {
   if (!top.length)
     return <div className="card p-8 text-center text-mute">没有武器满足当前门槛，放宽分类、兵种或硬性门槛试试。</div>
 
@@ -39,13 +44,14 @@ export default function TopCards({ top, byId, distance, open }: Props) {
     <ol className="grid gap-3">
       {top.map((r, i) => {
         const w = byId.get(r.id)!
+        const v = variantOf(r.id)
         const t = r.ttk
         const stats: [string, string][] = [
           ['单发伤害', fx(t.perShot[0] ?? 0)],
           ['当前衰减', `${Math.round(t.rate * 100)}%`],
           ['射速', `${Math.round(w.rpm)}`],
-          ['一段射程', `${w.range}m`],
-          ['初速', `${w.vel}`],
+          ['一段射程', `${fx(w.range, 1)}m`],
+          ['初速', `${Math.round(w.vel)}`],
           ['弹匣', w.mag == null ? '—' : `${w.mag}`],
           ['每匣击杀', r.killsPerMag == null ? '—' : fx(r.killsPerMag)],
           ['首发爆头', `${ms(r.ttkHead.total)}ms`],
@@ -56,7 +62,7 @@ export default function TopCards({ top, byId, distance, open }: Props) {
             <div className="grid grid-cols-[2.2rem_minmax(0,1fr)_auto] gap-x-3 items-start">
               <span className="num text-4xl leading-none" style={{ color: SERIES_COLORS[i] }}>{i + 1}</span>
               <div className="min-w-0">
-                <h3 className="text-xl font-black leading-tight truncate">{w.name}</h3>
+                <h3 className="text-xl font-black leading-tight truncate">{w.name}{full && <span className="tag bg-acc text-white align-middle ml-2">满改</span>}</h3>
                 <p className="text-sm text-mute flex items-center gap-1.5 flex-wrap">
                   <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />{w.cls}
                   {w.role && <span>· {w.role}</span>}
@@ -68,6 +74,13 @@ export default function TopCards({ top, byId, distance, open }: Props) {
                 <div className="text-xs text-mute">综合分</div>
               </div>
             </div>
+
+            {full && v && items && (
+              <div className="mt-3 text-[15px] bg-soft border border-line px-3 py-2">
+                <span className="text-xs text-mute mr-2">配法</span>
+                <BuildLine v={v} items={items} />
+              </div>
+            )}
 
             <div className="grid sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 mt-4 items-end">
               <div className="flex gap-5">
@@ -102,7 +115,7 @@ export default function TopCards({ top, byId, distance, open }: Props) {
             </div>
 
             <button className="mt-3 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-acc min-h-[36px]" onClick={() => open(r.id)}>
-              查看衰减曲线与详情
+              {full && v ? '看完整配装、参数变化与衰减曲线' : '查看衰减曲线与详情'}
             </button>
           </li>
         )

@@ -2,6 +2,8 @@ export type Mech =
   | { type: 'normal' }
   | { type: 'burst'; size: number; innerRpm: number; gapMs: number }
   | { type: 'firstShots'; count: number; rpm: number; laterRpm: number }
+  /** 逐发间隔倍率：第 i 发前的间隔 = 60000 / rpm × (scales[i-2] ?? sustained) */
+  | { type: 'scaled'; scales: number[]; sustained: number }
 
 export interface Falloff {
   from: number
@@ -43,10 +45,46 @@ export interface Dataset {
 export type HitMode = 'chest' | 'oneHead' | 'custom'
 export type HitDist = Mult // 各部位命中概率（%）
 
-/** 手动模拟改装：射程倍率放大衰减段距离，初速倍率影响飞行时间 */
-export interface Tune {
-  rangeMul: number
-  velMul: number
+/** 满改 / 裸枪：用哪一套参数参与计算 */
+export type BuildMode = 'full' | 'bare'
+
+/** 一套配装算出来的实战参数（scripts/build_loadouts.py 生成） */
+export interface VariantStats {
+  dmg: number
+  mult: Mult
+  rpm: number
+  triggerMs: number
+  mech: Mech
+  pellets: number
+  vel: number
+  range: number
+  falloff: Falloff[]
+  mag: number | null
+  /** 射击模式：Auto 全自动 / Single 半自动 / Burst 连发 */
+  mode: string | null
+}
+
+/** [槽位, 配件 ID, 是否改变 TTK 相关属性 1/0, 调校说明?] */
+export type BuildPart = [string, string, number, string?]
+
+export interface Variant {
+  stats: VariantStats
+  /** 面板属性：射程、后坐力控制、腰际射击精度、操控速度、据枪稳定性 */
+  panel: number[]
+  build: BuildPart[]
+}
+
+export interface Loadouts {
+  meta: { source: string; panel: string[]; note: string }
+  /** 配件 ID → [名称, 品质] */
+  items: Record<string, [string, string]>
+  weapons: Record<string, { bare: Variant; variants: Variant[] }>
+}
+
+/** 参与排名的一套候选：已套用配装参数的武器 + 面板属性总和（综合分相同时取面板高的） */
+export interface Cand {
+  w: Weapon
+  panel: number
 }
 
 export const DIMS = ['ttk', 'tolerance', 'mag', 'head', 'ballistic'] as const
@@ -73,6 +111,7 @@ export interface Settings {
   maxTtk: number | null
   minMag: number | null
   weights: Weights
+  build: BuildMode
 }
 
 export interface TtkResult {
@@ -89,6 +128,8 @@ export interface TtkResult {
 
 export interface Ranked {
   id: string
+  /** 选中的是这把枪第几套候选配装 */
+  pick: number
   score: number
   sub: Record<Dim, number>
   ttk: TtkResult
@@ -99,9 +140,9 @@ export interface Ranked {
 
 export interface RankRequest {
   seq: number
-  weapons: Weapon[]
+  /** 每把枪的候选配装，顺序与武器列表一致 */
+  cands: Cand[][]
   settings: Settings
-  tunes: Record<string, Tune>
   curveIds: string[]
 }
 
@@ -109,6 +150,8 @@ export interface RankResponse {
   seq: number
   ranked: Ranked[]
   excluded: number
+  /** 每把枪（含被门槛排除的）在当前条件下选用的候选序号 */
+  picks: Record<string, number>
   curves: { d: number; [id: string]: number }[]
   ms: number
 }

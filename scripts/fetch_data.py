@@ -3,6 +3,7 @@
 用法：
   python3 -I scripts/fetch_data.py            # 武器核心包 + 中文字典
   python3 -I scripts/fetch_data.py --shards   # 另外下载 47 个配件分片
+  python3 -I scripts/fetch_data.py --shards --combat   # 再加每把枪的战斗参数包（配件改伤害/弹道时要用）
 
 - 并发 4，已下载且校验通过的文件会跳过（断点续传）
 - 每个文件按 URL 里的 ?v=<sha256> 校验，并确认能解析成 JSON
@@ -22,10 +23,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "raw_data" / "dfttk"
 WANT = ("packs/build-shared/cores/", "locales/zh-CN/items.json", "locales/zh-CN/sockets.json", "locales/zh-CN/tune.json")
 SHARDS = "packs/build-shared/shards/"
+COMBAT = ("packs/combat/weapons/", "packs/selection/weapons/", "library/mp.json", "catalog/weapons.json", "catalog/ammo.json", "common.json", "locales/zh-CN/common.json")
 
 
-def wanted(path, shards):
-    return path.startswith(WANT[0]) or path in WANT[1:] or (shards and path.startswith(SHARDS))
+def wanted(path, shards, combat=False):
+    return (path.startswith(WANT[0]) or path in WANT[1:] or (shards and path.startswith(SHARDS))
+            or (combat and (path.startswith(COMBAT[:2]) or path in COMBAT[2:])))
 
 
 def fetch(item):
@@ -56,8 +59,9 @@ def fetch(item):
 
 def main():
     shards = "--shards" in sys.argv
+    combat = "--combat" in sys.argv
     rows = read_xlsx(MAIN_XLSX)["Manifest资源索引"][1:]
-    items = [(r[0], r[4]) for r in rows if r and r[0] and wanted(r[0], shards)]
+    items = [(r[0], r[4]) for r in rows if r and r[0] and wanted(r[0], shards, combat)]
     print(f"需要 {len(items)} 个文件 -> {OUT.relative_to(ROOT)}")
     with ThreadPoolExecutor(max_workers=4) as ex:
         results = list(ex.map(fetch, items))

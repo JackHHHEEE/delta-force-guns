@@ -1,16 +1,26 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
 import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
-import type { Settings, Tune, Weapon } from '../types'
+import type { BuildMode, Cand, Loadouts, Settings, Variant, Weapon } from '../types'
 import { Breakdown } from './TopCards'
 import { TtkChart } from './Charts'
 import Attachments from './Attachments'
+import { BuildList, PanelBars } from './Build'
+
+export interface Choice {
+  cand: Cand
+  v: Variant | null
+}
 
 interface Props {
-  w: Weapon
+  /** 当前模式下这把枪的全部候选（满改 = 多套配装，裸枪 = 一套） */
+  list: Choice[]
+  /** 当前条件下综合分最高的那一套 */
+  pick: number
+  bare: Choice
+  lo: Loadouts | null
   s: Settings
-  tune: Tune
-  setTune: (t: Tune) => void
+  setBuild: (b: BuildMode) => void
   inCompare: boolean
   toggleCompare: () => void
   onClose: () => void
@@ -20,7 +30,7 @@ const PARTS: [keyof Weapon['mult'], string][] = [
   ['head', '头部'], ['upper', '上胸'], ['lower', '下胸/腹'], ['arm', '手臂'], ['leg', '腿部'],
 ]
 
-export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCompare, onClose }: Props) {
+export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inCompare, toggleCompare, onClose }: Props) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -31,30 +41,52 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
     }
   }, [onClose])
 
-  const t = computeTtk(w, s.distance, s.hp, s.hit, s.dist, tune, s.acc)
+  const id = list[0].cand.w.id
+  const [view, setView] = useState(pick)
+  useEffect(() => setView(pick), [id, pick])
+  const cur = list[Math.min(view, list.length - 1)]
+  const w = cur.cand.w
+  const v = cur.v
+  const full = s.build === 'full' && v != null && bare.v != null && lo != null
+
+  const t = computeTtk(w, s.distance, s.hp, s.hit, s.dist, s.acc)
+  const tb = computeTtk(bare.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
   const rows = useMemo(() => {
-    const a = ttkCurve(w, s.hp, 'chest', s.dist, tune, s.acc)
-    const b = ttkCurve(w, s.hp, 'oneHead', s.dist, tune, s.acc)
-    const c = s.hit === 'custom' ? ttkCurve(w, s.hp, 'custom', s.dist, tune, s.acc) : null
-    return a.map((v, d) => ({ d, chest: v, head: b[d], ...(c ? { custom: c[d] } : {}) }))
-  }, [w, s.hp, s.dist, s.hit, s.acc, tune])
+    const a = ttkCurve(w, s.hp, 'chest', s.dist, s.acc)
+    const b = ttkCurve(w, s.hp, 'oneHead', s.dist, s.acc)
+    const c = s.hit === 'custom' ? ttkCurve(w, s.hp, 'custom', s.dist, s.acc) : null
+    const z = full ? ttkCurve(bare.cand.w, s.hp, 'chest', s.dist, s.acc) : null
+    return a.map((x, d) => ({ d, chest: x, head: b[d], ...(c ? { custom: c[d] } : {}), ...(z ? { bare: z[d] } : {}) }))
+  }, [w, bare.cand.w, full, s.hp, s.dist, s.hit, s.acc])
   const series = [
     { key: 'chest', name: '纯打胸口', color: '#323b35' },
     { key: 'head', name: '首发爆头', color: '#f0532d' },
     ...(s.hit === 'custom' ? [{ key: 'custom', name: '自定义部位', color: '#4a96d4', dashed: true }] : []),
+    ...(full ? [{ key: 'bare', name: '裸枪·纯打胸口', color: '#a2a7a1', dashed: true }] : []),
   ]
-  const tuned = tune.rangeMul !== 1 || tune.velMul !== 1
-  const rate = rateAt(w, s.distance, tune)
-  const hits = pelletsHit(w, s.distance, tune)
+  const rate = rateAt(w, s.distance)
+  const hits = pelletsHit(w, s.distance)
   const maxMult = Math.max(...PARTS.map(([k]) => w.mult[k]))
 
+  const b = bare.cand.w
+  const dmgText = (x: Weapon) => `${fx(x.dmg, 2)}${x.pellets > 1 ? ` × ${x.pellets}` : ''}`
+  const cmp: [string, string, string][] = [
+    ['基础伤害', dmgText(b), dmgText(w)],
+    ['爆头倍率', `${fx(b.mult.head, 2)}x`, `${fx(w.mult.head, 2)}x`],
+    ['射速', `${fx(b.rpm, 1)} RPM`, `${fx(w.rpm, 1)} RPM`],
+    ['射击机制', b.mechText, w.mechText],
+    ['扳机延迟', `${fx(b.triggerMs, 1)} ms`, `${fx(w.triggerMs, 1)} ms`],
+    ['一段射程', `${fx(b.range, 2)} m`, `${fx(w.range, 2)} m`],
+    ['枪口初速', `${fx(b.vel, 1)} m/s`, `${fx(w.vel, 1)} m/s`],
+    ['弹匣', b.mag == null ? '—' : `${b.mag} 发`, w.mag == null ? '—' : `${w.mag} 发`],
+  ]
   const stats: [string, string][] = [
-    ['基础伤害', `${w.dmg}${w.pellets > 1 ? ` × ${w.pellets} 弹丸` : ''}`],
+    ['基础伤害', `${fx(w.dmg, 2)}${w.pellets > 1 ? ` × ${w.pellets} 弹丸` : ''}`],
     ['射速', `${fx(w.rpm, 2)} RPM`],
-    ['扳机延迟', `${w.triggerMs} ms`],
-    ['枪口初速', `${w.vel} m/s`],
-    ['一段射程', `${w.range} m`],
-    ['默认弹匣', w.mag == null ? '—' : `${w.mag} 发`],
+    ['扳机延迟', `${fx(w.triggerMs, 1)} ms`],
+    ['枪口初速', `${fx(w.vel, 1)} m/s`],
+    ['一段射程', `${fx(w.range, 2)} m`],
+    ['弹匣', w.mag == null ? '—' : `${w.mag} 发`],
     ['射击机制', w.mechText],
     ['武器 ID', w.id],
   ]
@@ -62,10 +94,13 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`${w.name} 详情`}>
       <button className="absolute inset-0 bg-black/35 cursor-default" aria-label="关闭" onClick={onClose} />
-      <div className="relative w-full max-w-[620px] h-full overflow-y-auto bg-white shadow-2xl">
+      <div className="relative w-full max-w-[640px] h-full overflow-y-auto bg-white shadow-2xl">
         <header className="sticky top-0 z-10 bg-white border-b border-line px-5 py-4 flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-black leading-tight">{w.name}</h2>
+            <h2 className="text-2xl font-black leading-tight">
+              {w.name}
+              <span className={`tag align-middle ml-2 ${full ? 'bg-acc text-white' : 'bg-soft text-mute'}`}>{full ? '满改' : '裸枪'}</span>
+            </h2>
             <p className="text-sm text-mute flex items-center gap-1.5 flex-wrap">
               <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />{w.cls}{w.role && ` · ${w.role}`}
             </p>
@@ -81,12 +116,20 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
             <div className="flex gap-6 items-end flex-wrap">
               <div>
                 <div className="num text-5xl leading-none text-acc">{ms(t.total)}<small className="text-lg text-mute ml-1">ms</small></div>
-                <div className="text-xs text-mute">{s.distance}m 实战 TTK{t.estimated ? '（估算）' : ''}{tuned ? ' · 已模拟改装' : ''}</div>
+                <div className="text-xs text-mute">{s.distance}m {full ? '满改' : '裸枪'}实战 TTK{t.estimated ? '（估算）' : ''}</div>
               </div>
               <div>
                 <div className="num text-5xl leading-none">{t.btk}<small className="text-lg text-mute ml-1">枪</small></div>
                 <div className="text-xs text-mute">致死枪数 · 命中率 {s.acc}% 需开火 {t.shots} 发 · 衰减 {Math.round(rate * 100)}%</div>
               </div>
+              {full && (
+                <div>
+                  <div className="num text-3xl leading-none text-mute">{ms(tb.total)}<small className="text-base ml-1">ms</small></div>
+                  <div className="text-xs text-mute">
+                    裸枪{tb.total - t.total > 0.5 ? `，满改快 ${ms(tb.total - t.total)} ms` : tb.total - t.total < -0.5 ? `，这套慢 ${ms(t.total - tb.total)} ms` : '，TTK 一样'}
+                  </div>
+                </div>
+              )}
             </div>
             <div className="mt-3"><Breakdown t={t} /></div>
             {w.pellets > 1 && (
@@ -95,6 +138,60 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
               </p>
             )}
           </section>
+
+          {full ? (
+            <section className="grid gap-4">
+              <div>
+                <h3 className="font-bold">满改配装</h3>
+                <p className="text-xs text-mute mt-0.5">
+                  {list.length > 1
+                    ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣各有侧重），按当前距离、命中和权重选了方案 ${pick + 1}。点其他方案可以看它怎么配。`
+                    : '只有这一套对 TTK 最有利的配法。'}
+                </p>
+              </div>
+              {list.length > 1 && (
+                <div className="flex flex-wrap gap-1.5" role="tablist">
+                  {list.map((c, i) => {
+                    const tt = computeTtk(c.cand.w, s.distance, s.hp, s.hit, s.dist, s.acc)
+                    return (
+                      <button key={i} role="tab" aria-selected={i === view} aria-pressed={i === view} className="chip !min-h-[52px] flex-col !items-start !gap-0 !px-2.5" onClick={() => setView(i)}>
+                        <b className="text-[14px]">方案 {i + 1}{i === pick && <span className={i === view ? 'text-white' : 'text-acc'}> · 当前最优</span>}</b>
+                        <span className="text-xs opacity-80 num">{ms(tt.total)}ms · 射程 {fx(c.cand.w.range, 1)}m · {Math.round(c.cand.w.rpm)}RPM{c.cand.w.mag != null ? ` · ${c.cand.w.mag}发` : ''}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              <BuildList v={v!} items={lo!.items} />
+              <div>
+                <h4 className="text-sm font-bold mb-1">参数变化（裸枪 → 这套）</h4>
+                <table className="w-full text-[15px]">
+                  <tbody>
+                    {cmp.map(([l, x, y]) => (
+                      <tr key={l} className="border-b border-line">
+                        <td className="py-1.5 text-sm text-mute w-[6.5em]">{l}</td>
+                        <td className="py-1.5 num text-base text-mute">{x}</td>
+                        <td className={`py-1.5 num text-base text-right ${x !== y ? 'text-acc font-semibold' : ''}`}>{y}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h4 className="text-sm font-bold mb-1.5">面板属性（灰 = 裸枪）</h4>
+                <PanelBars v={v!} bare={bare.v!} names={lo!.meta.panel} />
+              </div>
+              <p className="text-xs text-mute">
+                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。后坐力控制、操控等面板属性不参与评分，只在 TTK 相同的配件里挑面板总和更高的。配件属性与计算公式来自 dfttk.com。
+              </p>
+            </section>
+          ) : (
+            <section className="bg-soft border border-line p-4">
+              <h3 className="font-bold">当前按裸枪计算</h3>
+              <p className="text-sm text-mute mt-1 mb-3">只装默认配件。{lo && bare.v ? '切到满改可以看到这把枪理论最强的配法。' : '导入的数据没有配件属性，只能按裸枪计算。'}</p>
+              {lo && bare.v && <button className="btn-acc" onClick={() => setBuild('full')}>切换到满改</button>}
+            </section>
+          )}
 
           <section>
             <h3 className="font-bold mb-2">距离-TTK 曲线</h3>
@@ -105,15 +202,14 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
             <h3 className="font-bold mb-2">伤害衰减</h3>
             <div className="flex h-9 border border-line">
               {w.falloff.map((f, i) => {
-                const from = f.from * tune.rangeMul
-                const to = Math.min(100, f.to == null ? 100 : f.to * tune.rangeMul)
-                if (from >= 100) return null
+                const to = Math.min(100, f.to == null ? 100 : f.to)
+                if (f.from >= 100) return null
                 return (
                   <div
                     key={i}
                     className="border-r-2 border-white text-[13px] num flex items-center justify-center text-white overflow-hidden whitespace-nowrap"
-                    style={{ width: `${to - from}%`, background: `rgba(50,59,53,${0.35 + f.rate * 0.65})` }}
-                    title={`${fx(from)}–${f.to == null ? '∞' : fx(to)}m：${Math.round(f.rate * 100)}%`}
+                    style={{ width: `${to - f.from}%`, background: `rgba(50,59,53,${0.35 + f.rate * 0.65})` }}
+                    title={`${fx(f.from)}–${f.to == null ? '∞' : fx(to)}m：${Math.round(f.rate * 100)}%`}
                   >
                     {Math.round(f.rate * 100)}%
                   </div>
@@ -122,7 +218,7 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
             </div>
             <div className="flex justify-between text-xs text-mute num mt-1"><span>0m</span><span>50m</span><span>100m</span></div>
             <p className="text-sm text-mute mt-1">
-              {w.falloff.map((f) => `${fx(f.from * tune.rangeMul)}–${f.to == null ? '∞' : fx(f.to * tune.rangeMul)}m ${Math.round(f.rate * 100)}%`).join(' · ')}
+              {w.falloff.map((f) => `${fx(f.from)}–${f.to == null ? '∞' : fx(f.to)}m ${Math.round(f.rate * 100)}%`).join(' · ')}
             </p>
           </section>
 
@@ -133,38 +229,27 @@ export default function WeaponDrawer({ w, s, tune, setTune, inCompare, toggleCom
                 <div key={k} className="grid grid-cols-[4.5em_minmax(0,1fr)_3.5em_3.5em] items-center gap-2 text-sm">
                   <span>{l}</span>
                   <div className="h-3 bg-track"><div className={`h-full ${k === 'head' ? 'bg-acc' : 'bg-bar'}`} style={{ width: `${(w.mult[k] / maxMult) * 100}%` }} /></div>
-                  <span className="num text-base text-right">{w.mult[k]}x</span>
+                  <span className="num text-base text-right">{fx(w.mult[k], 2)}x</span>
                   <span className="num text-base text-right">{fx(w.dmg * rate * w.mult[k] * hits)}</span>
                 </div>
               ))}
             </div>
           </section>
 
-          <Attachments weaponId={w.id} />
-
-          <section className="bg-soft border border-line p-4">
-            <h3 className="font-bold">手动模拟改装</h3>
-            <p className="text-xs text-mute mb-3">上面的配件只有名称、没有属性数值，这里只能按倍率手动模拟枪管、弹药等带来的射程与初速变化；只影响这把枪的计算，会参与排名。</p>
-            {([
-              ['rangeMul', '射程倍率', 0.7, 1.6],
-              ['velMul', '初速倍率', 0.7, 1.5],
-            ] as const).map(([k, l, min, max]) => (
-              <label key={k} className="grid grid-cols-[5em_minmax(0,1fr)_3.5em] items-center gap-2 text-sm">
-                <span>{l}</span>
-                <input type="range" min={min} max={max} step={0.05} value={tune[k]} onChange={(e) => setTune({ ...tune, [k]: +e.target.value })} />
-                <span className="num text-lg text-right">{fx(tune[k], 2)}x</span>
-              </label>
-            ))}
-            {tuned && <button className="btn mt-2 text-sm !min-h-[40px]" onClick={() => setTune({ rangeMul: 1, velMul: 1 })}>恢复裸枪</button>}
-          </section>
+          <details className="group border-t border-line pt-4">
+            <summary className="font-bold cursor-pointer min-h-[36px] flex items-center gap-2 list-none">
+              <span className="inline-block transition-transform group-open:rotate-90">▸</span>这把枪全部可装配件
+            </summary>
+            <div className="mt-3"><Attachments weaponId={w.id} /></div>
+          </details>
 
           <section>
-            <h3 className="font-bold mb-2">基础数据</h3>
+            <h3 className="font-bold mb-2">{full ? '这套配装的' : '裸枪'}基础数据</h3>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-              {stats.map(([l, v]) => (
+              {stats.map(([l, x]) => (
                 <div key={l} className="border-b border-line pb-1.5">
                   <dt className="text-xs text-mute">{l}</dt>
-                  <dd className="text-[15px]">{v}</dd>
+                  <dd className="text-[15px]">{x}</dd>
                 </div>
               ))}
             </dl>

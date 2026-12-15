@@ -1,8 +1,9 @@
 /** 自检：数据抽检 + 射击机制 + 全量排名耗时。用法：npm run check */
 import { readFileSync } from 'node:fs'
-import type { Dataset, Settings } from '../src/types'
+import type { Dataset, Loadouts, Settings } from '../src/types'
 import { computeTtk, firingMs, rateAt } from '../src/engine/ttk'
 import { rank } from '../src/engine/rank'
+import { applyVariant, buildCands } from '../src/engine/loadout'
 
 const data: Dataset = JSON.parse(readFileSync(new URL('../public/data/weapons_mp.json', import.meta.url), 'utf8'))
 const byId = new Map(data.weapons.map((w) => [w.id, w]))
@@ -18,7 +19,7 @@ ok(data.weapons.length === 69, `武器总数 ${data.weapons.length} = 69`)
 const m4 = byId.get('18010000001')!
 ok(m4.dmg === 20 && m4.rpm === 800 && m4.range === 25 && m4.mult.head === 1.9, 'M4A1：伤害 20、800 RPM、一段 25m、爆头 1.9x')
 ok(rateAt(m4, 25) === 1 && rateAt(m4, 26) === 0.85, 'M4A1：25m 满伤，26m 起 85%')
-const m4t = computeTtk(m4, 10, 100, 'chest', m4.mult, { rangeMul: 1, velMul: 1 })
+const m4t = computeTtk(m4, 10, 100, 'chest', m4.mult)
 ok(m4t.btk === 5 && near(m4t.firingMs, 300), `M4A1 10m 纯胸口：5 枪、击发 ${m4t.firingMs.toFixed(1)}ms（应为 300）`)
 
 const m250 = byId.get('18040000003')!
@@ -35,17 +36,56 @@ const cycle = firingMs(m16, 4) // 3 连发内 2 个间隔 + 1 个连发间隔
 ok(near(cycle, 2 * (60000 / 896) + 220), `M16A4 三连发：4 发耗时 ${cycle.toFixed(1)}ms`)
 ok(Math.abs(3 / (firingMs(m16, 4) / 60000) - m16.rpm) < 2, `M16A4 三连发等效射速 ≈ 表中 ${m16.rpm} RPM`)
 
+// 满改配装（scripts/build_loadouts.py 按 dfttk 公式算出）
+const lo: Loadouts = JSON.parse(readFileSync(new URL('../public/data/loadouts_mp.json', import.meta.url), 'utf8'))
+ok(data.weapons.every((w) => lo.weapons[w.id]?.variants.length > 0), `配装表覆盖全部 ${data.weapons.length} 把枪，每把至少 1 套候选`)
+ok(Object.values(lo.weapons).every((e) => [e.bare, ...e.variants].every((v) => v.build.every(([, i]) => lo.items[i]))), '配装里引用的配件都有名称')
+// 裸枪（只装默认件）应与数据表一致：伤害、射速、射程、初速、衰减
+const bareOk = data.weapons.filter((w) => {
+  const b = lo.weapons[w.id].bare.stats
+  return Math.abs(b.dmg - w.dmg) < 1e-6 && Math.abs(b.rpm - w.rpm) < 1 && Math.abs(b.vel - w.vel) < 0.5 && Math.abs(b.range - w.range) < 0.01 &&
+    b.falloff.length === w.falloff.length && b.falloff.every((f, i) => Math.abs(f.rate - w.falloff[i].rate) < 0.01) // SVD 表中 0.62，dfttk 0.625
+})
+ok(bareOk.length === data.weapons.length, `裸枪参数与数据表一致：${bareOk.length}/${data.weapons.length}`)
+// M4A1 射程最远的一套：AR加百列长枪管组合（射程 +27%，长度调校 +10）+ 死寂消音器（射速 −15%）
+const m4full = lo.weapons[m4.id].variants[0].stats
+ok(near(m4full.range, 31.75) && Math.abs(m4full.vel - 761.365) < 0.01 && Math.abs(m4full.rpm - 60 / (0.075 * 1.15)) < 0.01,
+  `M4A1 满改（远射程版）：一段射程 ${m4full.range}m、初速 ${m4full.vel}、射速 ${m4full.rpm.toFixed(1)}（应为 31.75 / 761.365 / 695.7）`)
+const m4w = applyVariant(m4, lo.weapons[m4.id].variants[0], lo.weapons[m4.id].bare)
+ok(rateAt(m4w, 31.75) === 1 && rateAt(m4w, 31.8) === 0.85, 'M4A1 满改：31.75m 仍满伤，之后 85%')
+const qjb = Object.entries(lo.weapons).find(([, e]) => e.variants.some((v) => v.stats.mech.type === 'scaled'))
+if (qjb) {
+  const v = qjb[1].variants.find((x) => x.stats.mech.type === 'scaled')!
+  const w = applyVariant(byId.get(qjb[0])!, v, qjb[1].bare)
+  const m = v.stats.mech as { scales: number[]; sustained: number }
+  const exp = (60000 / v.stats.rpm) * (m.scales[0] + m.scales[1] + (m.scales[2] ?? m.sustained))
+  ok(near(firingMs(w, 4), exp), `${w.name} 逐发变速：4 发耗时 ${firingMs(w, 4).toFixed(1)}ms`)
+}
+
 const settings: Settings = {
   hp: 100, distance: 35, hit: 'chest', acc: 75, dist: { head: 10, upper: 50, lower: 25, arm: 10, leg: 5 },
   classes: [], roles: [], maxTtk: null, minMag: null,
-  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 },
+  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 }, build: 'full',
 }
+const full = buildCands(data.weapons, lo, 'full')
+const bare = buildCands(data.weapons, lo, 'bare')
 const t0 = performance.now()
 let last
-for (let d = 0; d <= 100; d++) last = rank({ seq: d, weapons: data.weapons, settings: { ...settings, distance: d }, tunes: {}, curveIds: [] })
+for (let d = 0; d <= 100; d++) last = rank({ seq: d, cands: full, settings: { ...settings, distance: d }, curveIds: [] })
 const ms = performance.now() - t0
-ok(ms < 1000, `全 69 把枪 × 101 个距离的排名 + Top5 曲线共耗时 ${ms.toFixed(0)}ms（< 1 秒）`)
-console.log('100m 时排名前 5：', last!.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.score.toFixed(1)}`).join('，'))
+ok(ms < 1500, `满改：全 69 把枪（${full.flat().length} 套候选）× 101 个距离的排名 + Top5 曲线共耗时 ${ms.toFixed(0)}ms`)
+console.log('100m 时满改排名前 5：', last!.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.score.toFixed(1)}`).join('，'))
+const r35f = rank({ seq: 0, cands: full, settings, curveIds: [] })
+const r35b = rank({ seq: 0, cands: bare, settings, curveIds: [] })
+const dist = settings.dist
+const slower = data.weapons.flatMap((w, i) => [0, 10, 20, 35, 50, 70, 100].flatMap((d) => {
+  const b = computeTtk(bare[i][0].w, d, 100, 'chest', dist, 75).total
+  const f = Math.min(...full[i].map((c) => computeTtk(c.w, d, 100, 'chest', dist, 75).total))
+  return f > b + 1e-6 ? [`${w.name}@${d}m`] : []
+}))
+ok(!slower.length, `每把枪在 0~100m 都有一套满改不比裸枪慢${slower.length ? `：${slower.join('、')}` : ''}`)
+console.log('35m 满改前 5：', r35f.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms`).join('，'))
+console.log('35m 裸枪前 5：', r35b.ranked.slice(0, 5).map((r) => `${byId.get(r.id)!.name} ${r.ttk.total.toFixed(0)}ms`).join('，'))
 
 const att = JSON.parse(readFileSync(new URL('../public/data/attachments_mp.json', import.meta.url), 'utf8')) as {
   items: Record<string, [string, string, string]>
