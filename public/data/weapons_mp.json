@@ -1,0 +1,3296 @@
+{
+ "meta": {
+  "source": "三角洲行动_完整实测数据总表.xlsx",
+  "mode": "mp",
+  "hp": 100,
+  "count": 69
+ },
+ "weapons": [
+  {
+   "id": "18010000001",
+   "name": "M4A1",
+   "cls": "突击步枪",
+   "dmg": 20,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 800,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 25,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 25.0,
+     "rate": 1.0
+    },
+    {
+     "from": 25.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.75
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.65
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000006",
+   "name": "AKM",
+   "cls": "突击步枪",
+   "dmg": 26,
+   "mult": {
+    "head": 1.9,
+    "upper": 1.31,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 600,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000008",
+   "name": "QBZ95-1",
+   "cls": "突击步枪",
+   "dmg": 23,
+   "mult": {
+    "head": 1.9,
+    "upper": 1.2,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 678.73,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.85
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.7
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000010",
+   "name": "AKS-74U",
+   "cls": "突击步枪",
+   "dmg": 27,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 532.86,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 500,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.8
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "全兵种"
+  },
+  {
+   "id": "18010000012",
+   "name": "ASh-12",
+   "cls": "突击步枪",
+   "dmg": 34,
+   "mult": {
+    "head": 1.6,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 500,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 450,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.8
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.7
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18010000013",
+   "name": "K416",
+   "cls": "突击步枪",
+   "dmg": 21,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 879.77,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.85
+    },
+    {
+     "from": 30.0,
+     "to": 50.0,
+     "rate": 0.7
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.6
+    },
+    {
+     "from": 70.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000014",
+   "name": "M16A4",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 508.47,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "3连发(内射速896RPM,间隔220ms)",
+   "mech": {
+    "type": "burst",
+    "size": 3,
+    "innerRpm": 896.0,
+    "gapMs": 220.0
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000015",
+   "name": "AUG",
+   "cls": "突击步枪",
+   "dmg": 20,
+   "mult": {
+    "head": 2.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 678.73,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.9
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.8
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.7
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 30,
+   "role": "工程"
+  },
+  {
+   "id": "18010000016",
+   "name": "M7",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 649.35,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 600,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.8
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18010000017",
+   "name": "SG552",
+   "cls": "突击步枪",
+   "dmg": 19,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 906.34,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 50,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 50.0,
+     "rate": 1.0
+    },
+    {
+     "from": 50.0,
+     "to": 60.0,
+     "rate": 0.85
+    },
+    {
+     "from": 60.0,
+     "to": 70.0,
+     "rate": 0.7
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "侦察"
+  },
+  {
+   "id": "18010000018",
+   "name": "AK12",
+   "cls": "突击步枪",
+   "dmg": 24,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 735.29,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.8
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000021",
+   "name": "SCAR-H",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 584.8,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 630,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.8
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.7
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18010000023",
+   "name": "G3",
+   "cls": "突击步枪",
+   "dmg": 26,
+   "mult": {
+    "head": 2,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 532.86,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 630,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.9
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.75
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18010000024",
+   "name": "PTR-32",
+   "cls": "突击步枪",
+   "dmg": 28,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 632.24,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.55
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000031",
+   "name": "CAR-15",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 0.9,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 632.24,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "全兵种"
+  },
+  {
+   "id": "18010000037",
+   "name": "AS-Val",
+   "cls": "突击步枪",
+   "dmg": 21,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 972.45,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 330,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.85
+    },
+    {
+     "from": 30.0,
+     "to": 50.0,
+     "rate": 0.75
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.65
+    },
+    {
+     "from": 70.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 20,
+   "role": "突击"
+  },
+  {
+   "id": "18010000038",
+   "name": "腾龙",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 705.88,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.75
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.65
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000040",
+   "name": "K437",
+   "cls": "突击步枪",
+   "dmg": 24,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 0.95,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 780.23,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 450,
+   "range": 25,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 25.0,
+     "rate": 1.0
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.75
+    },
+    {
+     "from": 35.0,
+     "to": 55.0,
+     "rate": 0.65
+    },
+    {
+     "from": 55.0,
+     "to": 75.0,
+     "rate": 0.55
+    },
+    {
+     "from": 75.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000042",
+   "name": "KC17",
+   "cls": "突击步枪",
+   "dmg": 24,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 740,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 500,
+   "range": 25,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 25.0,
+     "rate": 1.0
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.9
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.85
+    },
+    {
+     "from": 45.0,
+     "to": 55.0,
+     "rate": 0.65
+    },
+    {
+     "from": 55.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000043",
+   "name": "MK47",
+   "cls": "突击步枪",
+   "dmg": 26,
+   "mult": {
+    "head": 2,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 625,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 525,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.85
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.75
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.65
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000044",
+   "name": "MCX-LT",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 2,
+    "upper": 1,
+    "lower": 0.8,
+    "arm": 0.6,
+    "leg": 0.6
+   },
+   "rpm": 840.34,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 450,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.85
+    },
+    {
+     "from": 30.0,
+     "to": 50.0,
+     "rate": 0.75
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.6
+    },
+    {
+     "from": 70.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000045",
+   "name": "AR57",
+   "cls": "突击步枪",
+   "dmg": 21,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 900.01,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 525,
+   "range": 25,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 25.0,
+     "rate": 1.0
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.8
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.7
+    },
+    {
+     "from": 45.0,
+     "to": 55.0,
+     "rate": 0.65
+    },
+    {
+     "from": 55.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 50,
+   "role": "突击"
+  },
+  {
+   "id": "18010000049",
+   "name": "RM277",
+   "cls": "突击步枪",
+   "dmg": 28,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.85,
+    "leg": 0.85
+   },
+   "rpm": 550.46,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 600,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.9
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.8
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.7
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18010000051",
+   "name": "MDR突击步枪",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.35,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 650.05,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 630,
+   "range": 25,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 25.0,
+     "rate": 1.0
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.9
+    },
+    {
+     "from": 35.0,
+     "to": 50.0,
+     "rate": 0.75
+    },
+    {
+     "from": 50.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18010000052",
+   "name": "AN94突击步枪",
+   "cls": "突击步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 0.95,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 600,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 30,
+   "mechText": "前3发1800RPM,后续600RPM",
+   "mech": {
+    "type": "firstShots",
+    "count": 3,
+    "rpm": 1800.0,
+    "laterRpm": 600.0
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.8
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.7
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "突击"
+  },
+  {
+   "id": "18020000001",
+   "name": "MP5",
+   "cls": "冲锋枪",
+   "dmg": 26,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 819.67,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.6
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000002",
+   "name": "P90",
+   "cls": "冲锋枪",
+   "dmg": 22,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 898.2,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.6
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 50,
+   "role": "支援"
+  },
+  {
+   "id": "18020000003",
+   "name": "Vector",
+   "cls": "冲锋枪",
+   "dmg": 20,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.9
+   },
+   "rpm": 1090.91,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 350,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.6
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000004",
+   "name": "UZI",
+   "cls": "冲锋枪",
+   "dmg": 24,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 780.23,
+   "triggerMs": 60,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.6
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 25,
+   "role": "支援"
+  },
+  {
+   "id": "18020000005",
+   "name": "野牛",
+   "cls": "冲锋枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 659.34,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 18,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 18.0,
+     "rate": 1.0
+    },
+    {
+     "from": 18.0,
+     "to": 28.0,
+     "rate": 0.8
+    },
+    {
+     "from": 28.0,
+     "to": 38.0,
+     "rate": 0.7
+    },
+    {
+     "from": 38.0,
+     "to": 48.0,
+     "rate": 0.6
+    },
+    {
+     "from": 48.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 64,
+   "role": "支援"
+  },
+  {
+   "id": "18020000006",
+   "name": "SMG-45",
+   "cls": "冲锋枪",
+   "dmg": 26,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.925,
+    "leg": 0.925
+   },
+   "rpm": 604.84,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 475,
+   "range": 23,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 23.0,
+     "rate": 1.0
+    },
+    {
+     "from": 23.0,
+     "to": 33.0,
+     "rate": 0.85
+    },
+    {
+     "from": 33.0,
+     "to": 43.0,
+     "rate": 0.7
+    },
+    {
+     "from": 43.0,
+     "to": 53.0,
+     "rate": 0.6
+    },
+    {
+     "from": 53.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 25,
+   "role": "支援"
+  },
+  {
+   "id": "18020000008",
+   "name": "SR-3M",
+   "cls": "冲锋枪",
+   "dmg": 27,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.8
+   },
+   "rpm": 747.2,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 300,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.85
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.65
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.55
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.45
+    }
+   ],
+   "mag": 20,
+   "role": "支援"
+  },
+  {
+   "id": "18020000009",
+   "name": "勇士",
+   "cls": "冲锋枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 700.12,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 18,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 18.0,
+     "rate": 1.0
+    },
+    {
+     "from": 18.0,
+     "to": 28.0,
+     "rate": 0.8
+    },
+    {
+     "from": 28.0,
+     "to": 38.0,
+     "rate": 0.7
+    },
+    {
+     "from": 38.0,
+     "to": 48.0,
+     "rate": 0.6
+    },
+    {
+     "from": 48.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000010",
+   "name": "MP7",
+   "cls": "冲锋枪",
+   "dmg": 20,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 950.01,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 16,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 16.0,
+     "rate": 1.0
+    },
+    {
+     "from": 16.0,
+     "to": 25.0,
+     "rate": 0.75
+    },
+    {
+     "from": 25.0,
+     "to": 40.0,
+     "rate": 0.65
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.55
+    },
+    {
+     "from": 50.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000011",
+   "name": "QCQ171",
+   "cls": "冲锋枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 763.36,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 18,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 18.0,
+     "rate": 1.0
+    },
+    {
+     "from": 18.0,
+     "to": 28.0,
+     "rate": 0.8
+    },
+    {
+     "from": 28.0,
+     "to": 38.0,
+     "rate": 0.7
+    },
+    {
+     "from": 38.0,
+     "to": 48.0,
+     "rate": 0.6
+    },
+    {
+     "from": 48.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000012",
+   "name": "MK4",
+   "cls": "冲锋枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 792.95,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 475,
+   "range": 15,
+   "mechText": "3连发(内射速1176RPM,间隔125ms)",
+   "mech": {
+    "type": "burst",
+    "size": 3,
+    "innerRpm": 1176.0,
+    "gapMs": 125.0
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.75
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.65
+    },
+    {
+     "from": 35.0,
+     "to": 45.0,
+     "rate": 0.6
+    },
+    {
+     "from": 45.0,
+     "to": null,
+     "rate": 0.55
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18020000046",
+   "name": "汤姆逊冲锋枪",
+   "cls": "冲锋枪",
+   "dmg": 22,
+   "mult": {
+    "head": 1.6,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 900.09,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 450,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.8
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.7
+    },
+    {
+     "from": 40.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 30,
+   "role": "支援"
+  },
+  {
+   "id": "18030000001",
+   "name": "M1014霰弹枪",
+   "cls": "霰弹枪",
+   "dmg": 20,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 260.87,
+   "triggerMs": 0,
+   "pellets": 8,
+   "vel": 400,
+   "range": 4,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 4.0,
+     "rate": 1.0
+    },
+    {
+     "from": 4.0,
+     "to": 8.0,
+     "rate": 0.8
+    },
+    {
+     "from": 8.0,
+     "to": 12.0,
+     "rate": 0.6
+    },
+    {
+     "from": 12.0,
+     "to": 20.0,
+     "rate": 0.2
+    },
+    {
+     "from": 20.0,
+     "to": 100.0,
+     "rate": 0.1
+    }
+   ],
+   "mag": 8,
+   "role": "全兵种"
+  },
+  {
+   "id": "18030000002",
+   "name": "S12K霰弹枪",
+   "cls": "霰弹枪",
+   "dmg": 17,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 300,
+   "triggerMs": 0,
+   "pellets": 8,
+   "vel": 400,
+   "range": 4,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 4.0,
+     "rate": 1.0
+    },
+    {
+     "from": 4.0,
+     "to": 8.0,
+     "rate": 0.8
+    },
+    {
+     "from": 8.0,
+     "to": 12.0,
+     "rate": 0.6
+    },
+    {
+     "from": 12.0,
+     "to": 20.0,
+     "rate": 0.2
+    },
+    {
+     "from": 20.0,
+     "to": null,
+     "rate": 0.1
+    }
+   ],
+   "mag": 8,
+   "role": "全兵种"
+  },
+  {
+   "id": "18030000004",
+   "name": "M870霰弹枪",
+   "cls": "霰弹枪",
+   "dmg": 30,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 74.07,
+   "triggerMs": 0,
+   "pellets": 8,
+   "vel": 400,
+   "range": 10,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 10.0,
+     "rate": 1.0
+    },
+    {
+     "from": 10.0,
+     "to": 15.0,
+     "rate": 0.6
+    },
+    {
+     "from": 15.0,
+     "to": 20.0,
+     "rate": 0.4
+    },
+    {
+     "from": 20.0,
+     "to": null,
+     "rate": 0.2
+    }
+   ],
+   "mag": 6,
+   "role": "全兵种"
+  },
+  {
+   "id": "18030000005",
+   "name": "725双管霰弹枪",
+   "cls": "霰弹枪",
+   "dmg": 34,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 375,
+   "triggerMs": 0,
+   "pellets": 8,
+   "vel": 400,
+   "range": 8,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 8.0,
+     "rate": 1.0
+    },
+    {
+     "from": 8.0,
+     "to": 12.0,
+     "rate": 0.75
+    },
+    {
+     "from": 12.0,
+     "to": 18.0,
+     "rate": 0.6
+    },
+    {
+     "from": 18.0,
+     "to": null,
+     "rate": 0.2
+    }
+   ],
+   "mag": 2,
+   "role": "全兵种"
+  },
+  {
+   "id": "18030000006",
+   "name": "FS-12霰弹枪",
+   "cls": "霰弹枪",
+   "dmg": 18,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 300,
+   "triggerMs": 0,
+   "pellets": 8,
+   "vel": 400,
+   "range": 3,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 3.0,
+     "rate": 1.0
+    },
+    {
+     "from": 3.0,
+     "to": 6.0,
+     "rate": 0.75
+    },
+    {
+     "from": 6.0,
+     "to": 10.0,
+     "rate": 0.6
+    },
+    {
+     "from": 10.0,
+     "to": 20.0,
+     "rate": 0.2
+    },
+    {
+     "from": 20.0,
+     "to": 100.0,
+     "rate": 0.1
+    }
+   ],
+   "mag": 8,
+   "role": "全兵种"
+  },
+  {
+   "id": "18040000001",
+   "name": "PKM",
+   "cls": "轻机枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 668.9,
+   "triggerMs": 50,
+   "pellets": 1,
+   "vel": 600,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.85
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.7
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.6
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 75,
+   "role": "工程"
+  },
+  {
+   "id": "18040000002",
+   "name": "M249",
+   "cls": "轻机枪",
+   "dmg": 20,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 858.37,
+   "triggerMs": 50,
+   "pellets": 1,
+   "vel": 550,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.85
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.75
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.65
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 100,
+   "role": "工程"
+  },
+  {
+   "id": "18040000003",
+   "name": "M250",
+   "cls": "轻机枪",
+   "dmg": 34,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 0.8,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 550.46,
+   "triggerMs": 100,
+   "pellets": 1,
+   "vel": 550,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.78
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.63
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.53
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.48
+    }
+   ],
+   "mag": 75,
+   "role": "工程"
+  },
+  {
+   "id": "18040000004",
+   "name": "QJB201",
+   "cls": "轻机枪",
+   "dmg": 21,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.9
+   },
+   "rpm": 785.34,
+   "triggerMs": 50,
+   "pellets": 1,
+   "vel": 550,
+   "range": 40,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 40.0,
+     "rate": 1.0
+    },
+    {
+     "from": 40.0,
+     "to": 50.0,
+     "rate": 0.85
+    },
+    {
+     "from": 50.0,
+     "to": 70.0,
+     "rate": 0.75
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.65
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 75,
+   "role": "工程"
+  },
+  {
+   "id": "18050000002",
+   "name": "Mini-14",
+   "cls": "射手步枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 589.97,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 650,
+   "range": 90,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 90.0,
+     "rate": 1.0
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.85
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000003",
+   "name": "VSS",
+   "cls": "射手步枪",
+   "dmg": 33,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 480,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 330,
+   "range": 120,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 120.0,
+     "rate": 1.0
+    },
+    {
+     "from": 120.0,
+     "to": null,
+     "rate": 0.85
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000004",
+   "name": "SVD",
+   "cls": "射手步枪",
+   "dmg": 40,
+   "mult": {
+    "head": 1.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.7,
+    "leg": 0.7
+   },
+   "rpm": 300,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 500,
+   "range": 70,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 70.0,
+     "rate": 1.0
+    },
+    {
+     "from": 70.0,
+     "to": 90.0,
+     "rate": 0.9
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.62
+    }
+   ],
+   "mag": 10,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000005",
+   "name": "M14",
+   "cls": "射手步枪",
+   "dmg": 27,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 727.27,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 27,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 27.0,
+     "rate": 1.0
+    },
+    {
+     "from": 27.0,
+     "to": 40.0,
+     "rate": 0.85
+    },
+    {
+     "from": 40.0,
+     "to": 60.0,
+     "rate": 0.75
+    },
+    {
+     "from": 60.0,
+     "to": 80.0,
+     "rate": 0.6
+    },
+    {
+     "from": 80.0,
+     "to": null,
+     "rate": 0.5
+    }
+   ],
+   "mag": 20,
+   "role": "工程"
+  },
+  {
+   "id": "18050000006",
+   "name": "SKS",
+   "cls": "射手步枪",
+   "dmg": 27,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 510.2,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 575,
+   "range": 55,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 55.0,
+     "rate": 1.0
+    },
+    {
+     "from": 55.0,
+     "to": 90.0,
+     "rate": 0.85
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000007",
+   "name": "SR25",
+   "cls": "射手步枪",
+   "dmg": 35,
+   "mult": {
+    "head": 1.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 364.08,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 90,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 90.0,
+     "rate": 1.0
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.85
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000008",
+   "name": "SR9",
+   "cls": "射手步枪",
+   "dmg": 35,
+   "mult": {
+    "head": 1.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 260.87,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 90,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 90.0,
+     "rate": 1.0
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.85
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000031",
+   "name": "PSG-1",
+   "cls": "射手步枪",
+   "dmg": 35,
+   "mult": {
+    "head": 1.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 300,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 550,
+   "range": 90,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 90.0,
+     "rate": 1.0
+    },
+    {
+     "from": 90.0,
+     "to": null,
+     "rate": 0.85
+    }
+   ],
+   "mag": 20,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000032",
+   "name": "Marlin杠杆步枪",
+   "cls": "射手步枪",
+   "dmg": 54,
+   "mult": {
+    "head": 2.5,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 100,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 750,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": 60.0,
+     "rate": 0.9
+    },
+    {
+     "from": 60.0,
+     "to": null,
+     "rate": 0.8
+    }
+   ],
+   "mag": 6,
+   "role": "侦察"
+  },
+  {
+   "id": "18050000033",
+   "name": "SVCH",
+   "cls": "射手步枪",
+   "dmg": 30,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 0.9,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 600,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 600,
+   "range": 35,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 35.0,
+     "rate": 1.0
+    },
+    {
+     "from": 35.0,
+     "to": 60.0,
+     "rate": 0.8
+    },
+    {
+     "from": 60.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": null,
+   "role": null
+  },
+  {
+   "id": "18060000007",
+   "name": "SV98",
+   "cls": "狙击步枪",
+   "dmg": 76,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 44.44,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 720,
+   "range": 55,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 55.0,
+     "rate": 1.0
+    },
+    {
+     "from": 55.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 10,
+   "role": "侦察"
+  },
+  {
+   "id": "18060000008",
+   "name": "R93",
+   "cls": "狙击步枪",
+   "dmg": 100,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.9,
+    "leg": 0.9
+   },
+   "rpm": 55.56,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 650,
+   "range": 0,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 0.0,
+     "rate": 1.0
+    },
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 0.8
+    },
+    {
+     "from": 30.0,
+     "to": 60.0,
+     "rate": 1.0
+    },
+    {
+     "from": 60.0,
+     "to": null,
+     "rate": 0.6
+    }
+   ],
+   "mag": 5,
+   "role": "侦察"
+  },
+  {
+   "id": "18060000009",
+   "name": "M700",
+   "cls": "狙击步枪",
+   "dmg": 72,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.93,
+    "leg": 0.93
+   },
+   "rpm": 48,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 650,
+   "range": 55,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 55.0,
+     "rate": 1.0
+    },
+    {
+     "from": 55.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 5,
+   "role": "侦察"
+  },
+  {
+   "id": "18060000011",
+   "name": "AWM",
+   "cls": "狙击步枪",
+   "dmg": 100,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 0.85,
+    "arm": 0.85,
+    "leg": 0.85
+   },
+   "rpm": 35.29,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 750,
+   "range": 30,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 30.0,
+     "rate": 1.0
+    },
+    {
+     "from": 30.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 5,
+   "role": "侦察"
+  },
+  {
+   "id": "18060000033",
+   "name": "M82",
+   "cls": "狙击步枪",
+   "dmg": 100,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 100,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 525,
+   "range": 50,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 50.0,
+     "rate": 1.0
+    },
+    {
+     "from": 50.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 5,
+   "role": "侦察"
+  },
+  {
+   "id": "18070000002",
+   "name": "QSZ92G",
+   "cls": "手枪",
+   "dmg": 34,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.8
+   },
+   "rpm": 375,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 600.0,
+     "rate": 0.55
+    }
+   ],
+   "mag": 15,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000003",
+   "name": ".357左轮",
+   "cls": "手枪",
+   "dmg": 52,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 181.82,
+   "triggerMs": 100,
+   "pellets": 1,
+   "vel": 340,
+   "range": 35,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 35.0,
+     "rate": 1.0
+    },
+    {
+     "from": 35.0,
+     "to": 70.0,
+     "rate": 0.8
+    },
+    {
+     "from": 70.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 6,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000004",
+   "name": "沙漠之鹰",
+   "cls": "手枪",
+   "dmg": 50,
+   "mult": {
+    "head": 2.4,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 206.9,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 340,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 35.0,
+     "rate": 0.9
+    },
+    {
+     "from": 35.0,
+     "to": 50.0,
+     "rate": 0.8
+    },
+    {
+     "from": 50.0,
+     "to": 600.0,
+     "rate": 0.6
+    }
+   ],
+   "mag": 7,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000005",
+   "name": "G18",
+   "cls": "手枪",
+   "dmg": 14,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 1171.88,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 10,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 10.0,
+     "rate": 1.0
+    },
+    {
+     "from": 10.0,
+     "to": 20.0,
+     "rate": 0.85
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.7
+    },
+    {
+     "from": 30.0,
+     "to": 600.0,
+     "rate": 0.6
+    }
+   ],
+   "mag": 17,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000006",
+   "name": "93R",
+   "cls": "手枪",
+   "dmg": 25,
+   "mult": {
+    "head": 1.25,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 508.47,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "3连发(内射速896RPM,间隔220ms)",
+   "mech": {
+    "type": "burst",
+    "size": 3,
+    "innerRpm": 896.0,
+    "gapMs": 220.0
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 600.0,
+     "rate": 0.6
+    }
+   ],
+   "mag": 15,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000010",
+   "name": "G17",
+   "cls": "手枪",
+   "dmg": 33,
+   "mult": {
+    "head": 1.9,
+    "upper": 1,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 1.0
+   },
+   "rpm": 461.54,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 15,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 15.0,
+     "rate": 1.0
+    },
+    {
+     "from": 15.0,
+     "to": 25.0,
+     "rate": 0.8
+    },
+    {
+     "from": 25.0,
+     "to": 35.0,
+     "rate": 0.7
+    },
+    {
+     "from": 35.0,
+     "to": 600.0,
+     "rate": 0.6
+    }
+   ],
+   "mag": 17,
+   "role": "全兵种"
+  },
+  {
+   "id": "18070000033",
+   "name": "M1911",
+   "cls": "手枪",
+   "dmg": 35,
+   "mult": {
+    "head": 1.6,
+    "upper": 1,
+    "lower": 1,
+    "arm": 0.8,
+    "leg": 0.8
+   },
+   "rpm": 372.67,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 400,
+   "range": 20,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 20.0,
+     "rate": 1.0
+    },
+    {
+     "from": 20.0,
+     "to": 30.0,
+     "rate": 0.9
+    },
+    {
+     "from": 30.0,
+     "to": 40.0,
+     "rate": 0.7
+    },
+    {
+     "from": 40.0,
+     "to": 600.0,
+     "rate": 0.55
+    }
+   ],
+   "mag": 7,
+   "role": "全兵种"
+  },
+  {
+   "id": "18150000001",
+   "name": "复合弓",
+   "cls": "特殊武器",
+   "dmg": 112,
+   "mult": {
+    "head": 1.9,
+    "upper": 1.125,
+    "lower": 1,
+    "arm": 1.0,
+    "leg": 0.7
+   },
+   "rpm": 181.82,
+   "triggerMs": 0,
+   "pellets": 1,
+   "vel": 300,
+   "range": 10,
+   "mechText": "常规",
+   "mech": {
+    "type": "normal"
+   },
+   "falloff": [
+    {
+     "from": 0.0,
+     "to": 10.0,
+     "rate": 1.0
+    },
+    {
+     "from": 10.0,
+     "to": 30.0,
+     "rate": 0.9
+    },
+    {
+     "from": 30.0,
+     "to": 50.0,
+     "rate": 0.8
+    },
+    {
+     "from": 50.0,
+     "to": null,
+     "rate": 0.7
+    }
+   ],
+   "mag": 1,
+   "role": "侦察"
+  }
+ ]
+}

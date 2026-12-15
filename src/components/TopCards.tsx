@@ -1,0 +1,112 @@
+import { CLS_COLOR, SERIES_COLORS, fx, ms } from '../constants'
+import { DIMS, DIM_LABEL, type Ranked, type TtkResult, type Weapon } from '../types'
+
+interface Props {
+  top: Ranked[]
+  byId: Map<string, Weapon>
+  distance: number
+  open: (id: string) => void
+}
+
+export function Breakdown({ t }: { t: TtkResult }) {
+  const parts = [
+    { l: '扳机延迟', v: t.triggerMs, c: '#a2a7a1' },
+    { l: '击发', v: t.firingMs, c: '#323b35' },
+    { l: '飞行', v: t.travelMs, c: '#f0532d' },
+  ]
+  const total = t.total || 1
+  return (
+    <div>
+      <div className="flex h-2.5 bg-track overflow-hidden">
+        {parts.map((p) => p.v > 0 && <span key={p.l} style={{ width: `${(p.v / total) * 100}%`, background: p.c }} />)}
+      </div>
+      <div className="flex flex-wrap gap-x-3 text-xs text-mute mt-1">
+        {parts.map((p) => (
+          <span key={p.l} className="inline-flex items-center gap-1">
+            <i className="dot" style={{ background: p.c }} />{p.l} <b className="num text-sm text-ink font-semibold">{ms(p.v)}</b>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function TopCards({ top, byId, distance, open }: Props) {
+  if (!top.length)
+    return <div className="card p-8 text-center text-mute">没有武器满足当前门槛，放宽分类、兵种或硬性门槛试试。</div>
+
+  return (
+    <ol className="grid gap-3">
+      {top.map((r, i) => {
+        const w = byId.get(r.id)!
+        const t = r.ttk
+        const stats: [string, string][] = [
+          ['单发伤害', fx(t.perShot[0] ?? 0)],
+          ['当前衰减', `${Math.round(t.rate * 100)}%`],
+          ['射速', `${Math.round(w.rpm)}`],
+          ['一段射程', `${w.range}m`],
+          ['初速', `${w.vel}`],
+          ['弹匣', w.mag == null ? '—' : `${w.mag}`],
+          ['每匣击杀', r.killsPerMag == null ? '—' : fx(r.killsPerMag)],
+          ['首发爆头', `${ms(r.ttkHead.total)}ms`],
+          ['需开火', `${t.shots} 发`],
+        ]
+        return (
+          <li key={r.id} className={`card p-4 sm:p-5 ${i === 0 ? 'border-acc border-2' : ''}`}>
+            <div className="grid grid-cols-[2.2rem_minmax(0,1fr)_auto] gap-x-3 items-start">
+              <span className="num text-4xl leading-none" style={{ color: SERIES_COLORS[i] }}>{i + 1}</span>
+              <div className="min-w-0">
+                <h3 className="text-xl font-black leading-tight truncate">{w.name}</h3>
+                <p className="text-sm text-mute flex items-center gap-1.5 flex-wrap">
+                  <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />{w.cls}
+                  {w.role && <span>· {w.role}</span>}
+                  {w.mech.type !== 'normal' && <span className="text-acc">· {w.mechText}</span>}
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="num text-4xl leading-none">{fx(r.score)}</div>
+                <div className="text-xs text-mute">综合分</div>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 mt-4 items-end">
+              <div className="flex gap-5">
+                <div>
+                  <div className="num text-[44px] leading-none text-acc">{ms(t.total)}<small className="text-base text-mute ml-1">ms</small></div>
+                  <div className="text-xs text-mute">{distance}m 实战 TTK{t.estimated ? '（估算）' : ''}</div>
+                </div>
+                <div>
+                  <div className="num text-[44px] leading-none">{t.btk}<small className="text-base text-mute ml-1">枪</small></div>
+                  <div className="text-xs text-mute">致死枪数</div>
+                </div>
+              </div>
+              <Breakdown t={t} />
+            </div>
+
+            <dl className="grid grid-cols-3 gap-x-3 gap-y-2 mt-4 pt-3 border-t border-line">
+              {stats.map(([l, v]) => (
+                <div key={l}>
+                  <dt className="text-xs text-mute">{l}</dt>
+                  <dd className="num text-lg leading-tight">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="grid grid-cols-5 gap-2 mt-3">
+              {DIMS.map((k) => (
+                <div key={k} title={`${DIM_LABEL[k]} ${fx(r.sub[k])}`}>
+                  <div className="h-1.5 bg-track"><div className="h-full bg-bar" style={{ width: `${r.sub[k]}%` }} /></div>
+                  <div className="text-[11px] text-mute mt-0.5 truncate">{DIM_LABEL[k]}</div>
+                </div>
+              ))}
+            </div>
+
+            <button className="mt-3 text-sm font-medium underline underline-offset-4 decoration-line hover:decoration-acc min-h-[36px]" onClick={() => open(r.id)}>
+              查看衰减曲线与详情
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
