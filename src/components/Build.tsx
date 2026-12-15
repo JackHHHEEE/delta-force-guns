@@ -1,6 +1,6 @@
 import { fx } from '../constants'
-import { groupBuild } from '../engine/loadout'
-import type { Loadouts, Variant } from '../types'
+import { AIM_LABEL, groupBuild } from '../engine/loadout'
+import type { Aim, Loadouts, Variant } from '../types'
 import { RARITY_COLOR } from './Attachments'
 
 type Items = Loadouts['items']
@@ -16,11 +16,12 @@ export function PartName({ id, items, className = '' }: { id: string; items: Ite
 }
 
 /** 一行概括：影响 TTK 的配件 + 调校，其余只加面板的配件只计数 */
-export function BuildLine({ v, items }: { v: Variant; items: Items }) {
+export function BuildLine({ v, items, aim }: { v: Variant; items: Items; aim?: Aim }) {
   const rows = groupBuild(v.build)
   const key = rows.filter((r) => r.ttk)
   const rest = rows.length - key.length
-  if (!key.length) return <span className="text-mute">默认枪管、弹匣{rest ? `，另加 ${rest} 种提升面板的配件` : ''}</span>
+  const kind = aim ? `${AIM_LABEL[aim]}向` : '加面板'
+  if (!key.length) return <span className="text-mute">默认枪管、弹匣{rest ? `，另 ${rest} 种${kind}配件` : ''}</span>
   return (
     <span className="leading-relaxed">
       {key.map((r, i) => (
@@ -30,7 +31,7 @@ export function BuildLine({ v, items }: { v: Variant; items: Items }) {
           {r.tune && <span className="text-acc text-xs ml-0.5 whitespace-nowrap">（{r.tune}）</span>}
         </span>
       ))}
-      {rest > 0 && <span className="text-mute text-sm ml-1.5 whitespace-nowrap">另 {rest} 种加面板</span>}
+      {rest > 0 && <span className="text-mute text-sm ml-1.5 whitespace-nowrap">另 {rest} 种{aim ? `${AIM_LABEL[aim]}向配件` : '加面板'}</span>}
     </span>
   )
 }

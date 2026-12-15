@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CLS_COLOR, fx, ms } from '../constants'
 import { computeTtk, pelletsHit, rateAt, ttkCurve } from '../engine/ttk'
-import type { BuildMode, Cand, Loadouts, Settings, Variant, Weapon } from '../types'
+import type { Cand, Loadouts, Settings, Variant, Weapon } from '../types'
+import { AIM_DESC, AIM_LABEL } from '../engine/loadout'
+import { AimToggle } from './ControlPanel'
 import { Breakdown } from './TopCards'
 import { TtkChart } from './Charts'
 import Attachments from './Attachments'
@@ -20,7 +22,7 @@ interface Props {
   bare: Choice
   lo: Loadouts | null
   s: Settings
-  setBuild: (b: BuildMode) => void
+  set: (patch: Partial<Settings>) => void
   inCompare: boolean
   toggleCompare: () => void
   onClose: () => void
@@ -30,7 +32,7 @@ const PARTS: [keyof Weapon['mult'], string][] = [
   ['head', '头部'], ['upper', '上胸'], ['lower', '下胸/腹'], ['arm', '手臂'], ['leg', '腿部'],
 ]
 
-export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inCompare, toggleCompare, onClose }: Props) {
+export default function WeaponDrawer({ list, pick, bare, lo, s, set, inCompare, toggleCompare, onClose }: Props) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -99,7 +101,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inComp
           <div className="min-w-0 flex-1">
             <h2 className="text-2xl font-black leading-tight">
               {w.name}
-              <span className={`tag align-middle ml-2 ${full ? 'bg-acc text-white' : 'bg-soft text-mute'}`}>{full ? '满改' : '裸枪'}</span>
+              <span className={`tag align-middle ml-2 ${full ? 'bg-acc text-white' : 'bg-soft text-mute'}`}>{full ? `满改 · ${AIM_LABEL[s.aim]}` : '裸枪'}</span>
             </h2>
             <p className="text-sm text-mute flex items-center gap-1.5 flex-wrap">
               <span className="dot" style={{ background: CLS_COLOR[w.cls] }} />{w.cls}{w.role && ` · ${w.role}`}
@@ -143,6 +145,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inComp
             <section className="grid gap-4">
               <div>
                 <h3 className="font-bold">满改配装</h3>
+                <div className="my-2 max-w-[360px]"><AimToggle s={s} set={set} /></div>
                 <p className="text-xs text-mute mt-0.5">
                   {list.length > 1
                     ? `这把枪有 ${list.length} 套不同取舍的满改（射程、射速、弹匣各有侧重），按当前距离、命中和权重选了方案 ${pick + 1}。点其他方案可以看它怎么配。`
@@ -163,6 +166,7 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inComp
                 </div>
               )}
               <BuildList v={v!} items={lo!.items} />
+              <p className="text-xs text-mute -mt-2">标“加面板”的配件不影响 TTK，按{AIM_LABEL[s.aim]}优先挑：{AIM_DESC[s.aim]}。</p>
               <div>
                 <h4 className="text-sm font-bold mb-1">参数变化（裸枪 → 这套）</h4>
                 <table className="w-full text-[15px]">
@@ -182,14 +186,14 @@ export default function WeaponDrawer({ list, pick, bare, lo, s, setBuild, inComp
                 <PanelBars v={v!} bare={bare.v!} names={lo!.meta.panel} />
               </div>
               <p className="text-xs text-mute">
-                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。后坐力控制、操控等面板属性不参与评分，只在 TTK 相同的配件里挑面板总和更高的。配件属性与计算公式来自 dfttk.com。
+                瞄具按个人习惯自选，不算在内；激光、手电等战术设备开启后的属性不计。TTK 不分开镜还是腰射，面板属性也不参与评分，只用来挑不影响 TTK 的配件。配件属性与计算公式来自 dfttk.com。
               </p>
             </section>
           ) : (
             <section className="bg-soft border border-line p-4">
               <h3 className="font-bold">当前按裸枪计算</h3>
               <p className="text-sm text-mute mt-1 mb-3">只装默认配件。{lo && bare.v ? '切到满改可以看到这把枪理论最强的配法。' : '导入的数据没有配件属性，只能按裸枪计算。'}</p>
-              {lo && bare.v && <button className="btn-acc" onClick={() => setBuild('full')}>切换到满改</button>}
+              {lo && bare.v && <button className="btn-acc" onClick={() => set({ build: 'full' })}>切换到满改</button>}
             </section>
           )}
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import ControlPanel from './components/ControlPanel'
+import ControlPanel, { BuildToggle } from './components/ControlPanel'
 import TopCards from './components/TopCards'
 import { ScoreRadar, TtkChart, type Series } from './components/Charts'
 import Arsenal, { type ArsenalRow } from './components/Arsenal'
@@ -8,9 +8,9 @@ import WeaponDrawer, { type Choice } from './components/WeaponDrawer'
 import { BuildLine } from './components/Build'
 import { DEFAULT_SETTINGS, PRESETS, SERIES_COLORS, load, ms, save } from './constants'
 import { TOP_N } from './engine/rank'
-import { buildCands, candidatesOf } from './engine/loadout'
+import { AIM_LABEL, buildCands, candidatesOf, forAim } from './engine/loadout'
 import { useRanker } from './useRanker'
-import type { Dataset, Loadouts, Settings, Weapon } from './types'
+import type { Dataset, LoadoutsFile, Settings, Weapon } from './types'
 
 const HIT_LABEL = { chest: '纯打胸口', oneHead: '首发爆头', custom: '自定义部位' }
 type Page = 'home' | 'rank'
@@ -34,7 +34,7 @@ export default function App() {
   const [data, setData] = useState<Dataset | null>(null)
   const [imported, setImported] = useState(false)
   // undefined = 加载中，null = 没有配装数据
-  const [lo, setLo] = useState<Loadouts | null | undefined>(undefined)
+  const [loFile, setLoFile] = useState<LoadoutsFile | null | undefined>(undefined)
   const [error, setError] = useState('')
   const [s, setS] = useState<Settings>(() => {
     const saved = load<Partial<Settings>>('gs-settings', {})
@@ -65,9 +65,9 @@ export default function App() {
       try { setData(validate(stored)); setImported(true) } catch { loadBuiltIn() }
     } else loadBuiltIn()
     fetch('./data/loadouts_mp.json')
-      .then((r) => (r.ok ? (r.json() as Promise<Loadouts>) : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setLo)
-      .catch(() => { setLo(null); setError('配装数据加载失败，暂时按裸枪计算') })
+      .then((r) => (r.ok ? (r.json() as Promise<LoadoutsFile>) : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then(setLoFile)
+      .catch(() => { setLoFile(null); setError('配装数据加载失败，暂时按裸枪计算') })
   }, [loadBuiltIn])
 
   useEffect(() => save('gs-settings', s), [s])
@@ -75,9 +75,10 @@ export default function App() {
 
   const weapons = useMemo(() => data?.weapons ?? [], [data])
   // 导入的数据可能改过数值，就不套用配装
-  const activeLo = imported ? null : lo ?? null
-  const ready = !!data && (imported || lo !== undefined)
-  const cands = useMemo(() => (ready ? buildCands(weapons, activeLo, s.build) : []), [ready, weapons, activeLo, s.build])
+  const lo = useMemo(() => (loFile ? forAim(loFile, s.aim) : null), [loFile, s.aim])
+  const activeLo = imported ? null : lo
+  const ready = !!data && (imported || loFile !== undefined)
+  const cands = useMemo(() => (ready ? buildCands(weapons, activeLo, s.build, s.aim) : []), [ready, weapons, activeLo, s.build, s.aim])
   const res = useRanker(cands, s, compare)
   const set = (patch: Partial<Settings>) => setS((p) => ({ ...p, ...patch }))
   const full = s.build === 'full' && !!activeLo
@@ -86,13 +87,13 @@ export default function App() {
   const choices = useMemo(() => {
     const m = new Map<string, { list: Choice[]; pick: number; bare: Choice }>()
     for (const w of weapons) {
-      const list = candidatesOf(w, activeLo, s.build)
+      const list = candidatesOf(w, activeLo, s.build, s.aim)
       const bare = s.build === 'bare' ? list[0] : candidatesOf(w, activeLo, 'bare')[0]
       const pick = Math.min(res?.picks[w.id] ?? 0, list.length - 1)
       m.set(w.id, { list, pick, bare })
     }
     return m
-  }, [weapons, activeLo, s.build, res])
+  }, [weapons, activeLo, s.build, s.aim, res])
   const byId = useMemo(() => new Map([...choices].map(([id, c]) => [id, c.list[c.pick].cand.w])), [choices])
   const variantOf = (id: string) => {
     const c = choices.get(id)
@@ -132,7 +133,7 @@ export default function App() {
   }
 
   const opened = openId ? choices.get(openId) : undefined
-  const mode = full ? '满改' : '裸枪'
+  const mode = full ? `满改（${AIM_LABEL[s.aim]}）` : '裸枪'
 
   return (
     <div className="min-h-screen">
@@ -175,10 +176,7 @@ export default function App() {
         <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-8">
           {/* 手机端：常用条件放在顶部，其余收起 */}
           <div className="lg:hidden card p-3 mb-4 grid gap-3">
-            <div className="grid grid-cols-2 gap-2">
-              <button className="chip justify-center" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>满改</button>
-              <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
-            </div>
+            <BuildToggle s={s} set={set} compact />
             <div className="grid grid-cols-3 gap-2">
               {PRESETS.map((p) => (
                 <button key={p.key} className="chip justify-center" aria-pressed={s.distance === p.distance && p.weights.ttk === s.weights.ttk}
@@ -208,7 +206,7 @@ export default function App() {
                 {!res ? '正在计算…' : lead ? `${lead.name} ${mode}综合第一，实战 TTK ${ms(top[0].ttk.total)} ms` : '没有符合条件的武器'}
               </h2>
               {full && leadV && activeLo && (
-                <p className="mt-2 text-[15px]"><span className="text-mute mr-1.5">配法：</span><BuildLine v={leadV} items={activeLo.items} /></p>
+                <p className="mt-2 text-[15px]"><span className="text-mute mr-1.5">配法：</span><BuildLine v={leadV} items={activeLo.items} aim={s.aim} /></p>
               )}
               {res && (
                 <p className="text-mute mt-2">
@@ -219,7 +217,7 @@ export default function App() {
             </section>
 
             <section>
-              <TopCards top={top} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} distance={s.distance} open={setOpenId} />
+              <TopCards top={top} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} aim={s.aim} distance={s.distance} open={setOpenId} />
             </section>
 
             <section className="grid xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
@@ -239,7 +237,7 @@ export default function App() {
               <section>
                 <h2 className="text-[clamp(22px,2.6vw,30px)] font-black">完整排名</h2>
                 <p className="text-mute mt-1 mb-3">全部入榜武器的{mode}名次，点开看{full ? '配装明细、' : ''}衰减曲线和部位伤害。</p>
-                <RankList ranked={res.ranked} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} open={setOpenId} />
+                <RankList ranked={res.ranked} byId={byId} variantOf={variantOf} items={activeLo?.items ?? null} full={full} aim={s.aim} open={setOpenId} />
               </section>
             )}
 
@@ -257,7 +255,7 @@ export default function App() {
           bare={opened.bare}
           lo={activeLo}
           s={s}
-          setBuild={(b) => set({ build: b })}
+          set={set}
           inCompare={compare.includes(openId!)}
           toggleCompare={() => setCompare((c) => (c.includes(openId!) ? c.filter((x) => x !== openId) : [...c, openId!]))}
           onClose={() => setOpenId(null)}
@@ -271,7 +269,7 @@ function Footer({ full, imported, restore, pick }: { full: boolean; imported: bo
   return (
     <footer className="border-t border-line pt-5 pb-10 text-sm text-mute grid gap-2">
       <p><b className="text-ink">数据</b>：裸枪参数来自《三角洲行动》完整实测数据总表（全面战场 MP）；配件属性、槽位联动和计算公式来自 dfttk.com 的武器包，裸枪按 dfttk 算出的伤害、射速、射程、初速、衰减与数据表一致，弹匣按游戏默认弹匣。</p>
-      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套；排名时每把枪挑当前距离、命中和权重下综合分最高的一套。瞄具不参与，战术设备开启后的属性不计；后坐力、操控等面板属性不参与评分。{full ? '' : ' 当前是裸枪模式。'}</p>
+      <p><b className="text-ink">满改怎么算</b>：沿槽位树搜索全部配件组合（含枪管联动、一体套件占槽、枪管长度调校），只保留在射程、初速、射速、扳机、弹匣上没有被别的组合全面压制的几套；排名时每把枪挑当前距离、命中和权重下综合分最高的一套。TTK 不分开镜还是腰射；不影响 TTK 的配件（握把、护木片、枪托等）按你选的偏好挑：开镜 = 后坐力控制、据枪稳定性各 1 份 + 操控速度半份，腰射 = 腰际射击精度、操控速度各 1 份 + 后坐力控制半份。瞄具不参与，战术设备开启后的属性不计；面板属性不参与评分。{full ? '' : ' 当前是裸枪模式。'}</p>
       <p><b className="text-ink">TTK</b>：实战 TTK = 扳机延迟 + 击发耗时 + 距离 ÷ 初速；击发耗时按“致死枪数 ÷ 命中率”需要开火的发数计算，连发、前几发高射速、逐发变速都逐发累计间隔。纯打胸口按上胸倍率。霰弹枪弹丸命中数是估算。</p>
       <p className="flex flex-wrap gap-3 items-center pt-1">
         <button className="underline underline-offset-4 min-h-[36px]" onClick={pick}>导入/更新 JSON 数据</button>

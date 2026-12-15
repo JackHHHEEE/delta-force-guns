@@ -1,4 +1,5 @@
 import { CLS, CLS_COLOR, PRESETS, ROLES } from '../constants'
+import { AIM_DESC } from '../engine/loadout'
 import { DIMS, DIM_LABEL, type HitDist, type HitMode, type Settings } from '../types'
 
 interface Props {
@@ -47,7 +48,7 @@ export default function ControlPanel({ s, set, reset }: Props) {
         <BuildToggle s={s} set={set} />
         <p className="text-xs text-mute mt-1.5">
           {s.build === 'full'
-            ? '满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速等按 dfttk 公式算）。'
+            ? `满改：每把枪在候选配装里挑当前条件下综合分最高的一套（射程、射速、弹匣、初速等按 dfttk 公式算）。TTK 不分开镜腰射；握把、护木片、枪托这些不影响 TTK 的配件按偏好挑——${AIM_DESC[s.aim]}。`
             : '裸枪：只装默认配件。'}
         </p>
       </section>
@@ -166,11 +167,25 @@ export default function ControlPanel({ s, set, reset }: Props) {
   )
 }
 
-export function BuildToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
+/** 满改 / 裸枪，满改时再选配件偏好：开镜 / 腰射 */
+export function BuildToggle({ s, set, compact }: { s: Settings; set: (patch: Partial<Settings>) => void; compact?: boolean }) {
   return (
-    <div className="grid grid-cols-2 gap-2" role="group" aria-label="配装">
-      <button className="chip justify-center" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>满改（理论最强）</button>
-      <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
+    <div className="grid gap-2">
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="配装">
+        <button className="chip justify-center" aria-pressed={s.build === 'full'} onClick={() => set({ build: 'full' })}>{compact ? '满改' : '满改（理论最强）'}</button>
+        <button className="chip justify-center" aria-pressed={s.build === 'bare'} onClick={() => set({ build: 'bare' })}>裸枪</button>
+      </div>
+      {s.build === 'full' && <AimToggle s={s} set={set} />}
+    </div>
+  )
+}
+
+export function AimToggle({ s, set }: { s: Settings; set: (patch: Partial<Settings>) => void }) {
+  return (
+    <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center" role="group" aria-label="配件偏好">
+      <span className="text-sm text-mute">配件偏好</span>
+      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.aim === 'ads'} title={AIM_DESC.ads} onClick={() => set({ aim: 'ads' })}>开镜优先</button>
+      <button className="chip justify-center !min-h-[36px] text-sm" aria-pressed={s.aim === 'hip'} title={AIM_DESC.hip} onClick={() => set({ aim: 'hip' })}>腰射优先</button>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { BuildMode, BuildPart, Cand, Loadouts, Variant, Weapon } from '../types'
+import type { Aim, BuildMode, BuildPart, Cand, Loadouts, LoadoutsFile, Variant, Weapon } from '../types'
 
 export const MODE_TEXT: Record<string, string> = { Auto: '全自动', Single: '半自动', Burst: '连发' }
 
@@ -12,8 +12,30 @@ export function mechLabel(v: Variant, fallback: string): string {
   return fallback
 }
 
-/** 面板属性总和（不含射程）：后坐力控制 + 腰际射击精度 + 操控速度 + 据枪稳定性 */
-export const panelSum = (v: Variant) => v.panel.slice(1).reduce((a, b) => a + b, 0)
+export const AIM_LABEL: Record<Aim, string> = { ads: '开镜', hip: '腰射' }
+export const AIM_DESC: Record<Aim, string> = {
+  ads: '后坐力控制、据枪稳定性各算 1 份，操控速度（影响开镜速度）算半份，腰射精度不算',
+  hip: '腰际射击精度、操控速度各算 1 份，后坐力控制算半份，据枪稳定性不算',
+}
+/**
+ * 面板属性 [射程, 后坐力控制, 腰际射击精度, 操控速度, 据枪稳定性] 的权重，与 scripts/build_loadouts.py 的 AIMS 一致。
+ * 多出的 0.01 只用来在同分时分先后。
+ */
+const AIM_WEIGHTS: Record<Aim, number[]> = {
+  ads: [0, 1.01, 0, 0.51, 1],
+  hip: [0, 0.51, 1.01, 1, 0],
+}
+/** 综合分相同时按这个挑：当前偏好下的面板加权分 */
+export const aimScore = (v: Variant, aim: Aim) => v.panel.reduce((a, x, i) => a + x * AIM_WEIGHTS[aim][i], 0)
+
+/** 把原始文件按偏好展开成每把枪一组候选配装 */
+export function forAim(f: LoadoutsFile, aim: Aim): Loadouts {
+  const weapons: Loadouts['weapons'] = {}
+  for (const [id, e] of Object.entries(f.weapons)) {
+    weapons[id] = { bare: e.bare, variants: e.variants.map((v) => ({ stats: v.stats, panel: v[aim].panel, build: v[aim].build })) }
+  }
+  return { meta: f.meta, items: f.items, weapons }
+}
 
 /** 把一套配装算出的参数套到武器上；名称、分类、兵种不变 */
 export function applyVariant(w: Weapon, v: Variant, bare: Variant): Weapon {
@@ -24,15 +46,15 @@ export function applyVariant(w: Weapon, v: Variant, bare: Variant): Weapon {
 }
 
 /** 一把枪参与计算的候选：满改 = 全部候选配装，裸枪 = 默认配件一套。没有配装数据（导入的数据）就用原始参数。 */
-export function candidatesOf(w: Weapon, lo: Loadouts | null, mode: BuildMode): { cand: Cand; v: Variant | null }[] {
+export function candidatesOf(w: Weapon, lo: Loadouts | null, mode: BuildMode, aim: Aim = 'ads'): { cand: Cand; v: Variant | null }[] {
   const e = lo?.weapons[w.id]
   if (!e) return [{ cand: { w, panel: 0 }, v: null }]
   const list = mode === 'bare' || !e.variants.length ? [e.bare] : e.variants
-  return list.map((v) => ({ cand: { w: applyVariant(w, v, e.bare), panel: panelSum(v) }, v }))
+  return list.map((v) => ({ cand: { w: applyVariant(w, v, e.bare), panel: aimScore(v, aim) }, v }))
 }
 
-export function buildCands(weapons: Weapon[], lo: Loadouts | null, mode: BuildMode): Cand[][] {
-  return weapons.map((w) => candidatesOf(w, lo, mode).map((c) => c.cand))
+export function buildCands(weapons: Weapon[], lo: Loadouts | null, mode: BuildMode, aim: Aim = 'ads'): Cand[][] {
+  return weapons.map((w) => candidatesOf(w, lo, mode, aim).map((c) => c.cand))
 }
 
 /** 同一配件装在多个槽位（如导轨护片）合并成一行；先列影响 TTK 的，再列只加面板的 */

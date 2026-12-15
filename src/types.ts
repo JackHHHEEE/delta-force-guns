@@ -47,6 +47,8 @@ export type HitDist = Mult // 各部位命中概率（%）
 
 /** 满改 / 裸枪：用哪一套参数参与计算 */
 export type BuildMode = 'full' | 'bare'
+/** 不影响 TTK 的配件按哪种玩法挑：开镜（后坐力、稳定）/ 腰射（腰射精度、操控） */
+export type Aim = 'ads' | 'hip'
 
 /** 一套配装算出来的实战参数（scripts/build_loadouts.py 生成） */
 export interface VariantStats {
@@ -74,11 +76,22 @@ export interface Variant {
   build: BuildPart[]
 }
 
+/** 某一种偏好下已展开的配装数据，网页其余部分都用这个 */
 export interface Loadouts {
   meta: { source: string; panel: string[]; note: string }
   /** 配件 ID → [名称, 品质] */
   items: Record<string, [string, string]>
   weapons: Record<string, { bare: Variant; variants: Variant[] }>
+}
+
+/** public/data/loadouts_mp.json 原始格式：同一套 TTK 参数下，开镜和腰射各有一套配法 */
+export interface LoadoutsFile {
+  meta: Loadouts['meta']
+  items: Loadouts['items']
+  weapons: Record<string, {
+    bare: Variant
+    variants: ({ stats: VariantStats } & Record<Aim, { panel: number[]; build: BuildPart[] }>)[]
+  }>
 }
 
 /** 参与排名的一套候选：已套用配装参数的武器 + 面板属性总和（综合分相同时取面板高的） */
@@ -112,6 +125,7 @@ export interface Settings {
   minMag: number | null
   weights: Weights
   build: BuildMode
+  aim: Aim
 }
 
 export interface TtkResult {

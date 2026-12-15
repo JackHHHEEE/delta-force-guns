@@ -6,7 +6,8 @@
 
 做法：
 1. 沿槽位树逐个槽位做动态规划：会影响 TTK 的修正（射程、初速、射速、扳机、伤害、弹匣……）
-   合成“配装特征”，同一特征只留面板属性（后坐力控制 + 腰际射击精度 + 操控速度 + 据枪稳定性）最高的组合。
+   合成“配装特征”，同一特征只留面板属性加权分最高的组合。加权分分两种偏好各算一遍：
+   开镜 = 后坐力控制 + 据枪稳定性 + 半份操控速度，腰射 = 腰际射击精度 + 操控速度 + 半份后坐力控制。
    处理槽位联动（装上某枪管会强制换护木）、额外占用（一体套件占掉枪托等槽位）和枪管长度调校（取初速最高）。
 2. 每个特征用 dfttk_engine 精确算出实战参数，再去掉被全面压制的组合
    （射程、初速、射速、扳机、弹匣、面板都不比另一套好）。
@@ -36,6 +37,14 @@ REL = {
     "AttackerValueId.DamageIdGameMode01", "AttackerValueId.DamageIdGameMode02", "AttackerValueId.DefaultDamageId",
 }
 PANEL = ("3", "4", "5", "6")  # 后坐力控制、腰际射击精度、操控速度、据枪稳定性
+# 不影响 TTK 的配件按哪种玩法挑：面板属性加权求和，取最高
+# 开镜：后坐力控制、据枪稳定性各 1 份，操控速度（影响开镜速度）半份，腰射不算
+# 腰射：腰际射击精度、操控速度各 1 份，后坐力控制半份，据枪稳定性不算
+# 多出的 0.01 只用来在同分时分出先后
+AIMS = {
+    "ads": {"3": 1.01, "6": 1, "5": 0.51, "4": 0},
+    "hip": {"4": 1.01, "5": 1, "3": 0.51, "6": 0},
+}
 
 names = load("locales", "zh-CN", "items.json")["items"]
 socket_names = load("locales", "zh-CN", "sockets.json")["sockets"]
@@ -82,8 +91,9 @@ def key_of(sig):
 
 
 class Search:
-    def __init__(self, wd):
+    def __init__(self, wd, weights):
         self.wd = wd
+        self.weights = weights
         wid = wd.id
         # 选配包（selection）只列影响伤害计算的配件，这里用核心包的完整槽位与联动规则
         asm = wd.core["assembly"]
@@ -114,7 +124,7 @@ class Search:
         for o in self.wd.part_ops(iid):
             t, m, v = o["target"], o.get("modifier"), o.get("value")
             if t.startswith("DisplayAttrValues.") and t.rsplit(".", 1)[1] in PANEL and m == "Addend":
-                panel += float(v)
+                panel += self.weights.get(t.rsplit(".", 1)[1], 0) * float(v)
             if t not in REL:
                 continue
             if m in ("Addend", "Mult_A"):
@@ -348,45 +358,50 @@ def main():
     out, report, used = {}, [], set()
     for wid in order:
         wd = WeaponData(wid)
-        s = Search(wd)
+        kept_by_aim = {}
+        for aim, weights in AIMS.items():
+            s = Search(wd, weights)
+            cands = []
+            for _, build, _ in s.run():
+                mounted = [iid for _, iid, _ in build]
+                tunes = {iid: dict(t) for _, iid, t in build if t}
+                st = wd.compute(mounted, tunes)
+                panel = sum(weights.get(k, 0) * st["panelRaw"][k] for k in PANEL)
+                cands.append((st, panel, build))
+            # 去掉被全面压制的组合；伤害/弹丸/倍率不同的分组比较。同一组 TTK 参数取面板加权分最高的配件
+            groups = {}
+            for c in cands:
+                g = (round(c[0]["dmg"], 6), tuple(sorted(c[0]["mult"].items())), c[0]["pellets"], c[0]["mech"]["type"])
+                groups.setdefault(g, []).append(c)
+            kept = {}
+            for g, cs in groups.items():
+                uniq = {}
+                for c in cs:
+                    k = (g, tuple(round(x, 6) for x in perf(c[0])))
+                    if k not in uniq or c[1] > uniq[k][1] + 1e-9:
+                        uniq[k] = c
+                for k, c in uniq.items():
+                    if not any(dominated(k[1], k2[1]) for k2 in uniq if k2 != k):
+                        kept[k] = c
+            kept_by_aim[aim] = kept
+        ads, hip = kept_by_aim["ads"], kept_by_aim["hip"]
+        if set(ads) != set(hip):
+            print("  ！开镜/腰射候选的 TTK 参数不一致：", names.get(wid, wid))
         bare_sel = bare_mounted(wd, s)
         bare = wd.compute([i for _, i in bare_sel])
-        bare_panel = sum(bare["panelRaw"][k] for k in PANEL)
-        cands = []
-        for pan, build, _ in s.run():
-            mounted = [iid for _, iid, _ in build]
-            tunes = {iid: dict(t) for _, iid, t in build if t}
-            st = wd.compute(mounted, tunes)
-            panel = sum(st["panelRaw"][k] for k in PANEL)
-            cands.append((st, panel, build))
-        # 去掉被全面压制的组合；伤害/弹丸/倍率不同的分组比较
-        groups = {}
-        for c in cands:
-            g = (round(c[0]["dmg"], 6), tuple(sorted(c[0]["mult"].items())), c[0]["pellets"], c[0]["mech"]["type"])
-            groups.setdefault(g, []).append(c)
-        kept = []
-        for g, cs in groups.items():
-            uniq = {}
-            for c in cs:
-                k = tuple(round(x, 6) for x in perf(c[0]))
-                if k not in uniq or c[1] > uniq[k][1] + 1e-9:
-                    uniq[k] = c
-            items = list(uniq.items())
-            for k, c in items:
-                if not any(dominated(k, k2) for k2, _ in items if k2 != k):
-                    kept.append(c)
+
         def part(n, i, t=()):
             used.add(i)
             # 第 3 项：这个配件是否改变 TTK 相关属性（1）还是只加面板（0）
             return [n, i, 1 if s.contrib(i)[0] else 0] + ([tune_text(t)] if t else [])
 
+        def side(c):
+            st, _, build = c
+            return {"panel": [st["panel"][k] for k in "23456"], "build": [part(n, i, t) for n, i, t in build if usable(i)]}
+
         variants = []
-        for st, panel, build in sorted(kept, key=lambda c: (-c[0]["rangeScale"], -c[1])):
-            variants.append({
-                "stats": stats_out(st),
-                "panel": [st["panel"][k] for k in "23456"],
-                "build": [part(n, i, t) for n, i, t in build if usable(i)],
-            })
+        for k in sorted(ads, key=lambda k: (-ads[k][0]["rangeScale"], k[1])):
+            variants.append({"stats": stats_out(ads[k][0]), "ads": side(ads[k]), "hip": side(hip.get(k, ads[k]))})
         out[wid] = {
             "bare": {"stats": stats_out(bare), "panel": [bare["panel"][k] for k in "23456"],
                      "build": [part(n, i) for n, i in bare_sel if usable(i)]},
@@ -397,7 +412,7 @@ def main():
         "meta": {
             "source": "dfttk.com 武器战斗包 / 选配包 / 配件分片（全面战场 mp），按 dfttk 网页的计算公式",
             "panel": ["射程", "后坐力控制", "腰际射击精度", "操控速度", "据枪稳定性"],
-            "note": "候选配装：影响 TTK 的组合都保留，同一组合取面板属性总和最高的配件；瞄具不参与搜索，战术设备开启后的属性不计入。",
+            "note": "候选配装：影响 TTK 的组合都保留；不影响 TTK 的配件分两种偏好挑——开镜（后坐力控制 + 据枪稳定性 + 半份操控速度）和腰射（腰际射击精度 + 操控速度 + 半份后坐力控制），各取加权分最高的。瞄具不参与搜索，战术设备开启后的属性不计入。",
         },
         "items": {i: [names[i], (display.get(i) or {}).get("rarityId") or ""] for i in sorted(used)},
         "weapons": out,

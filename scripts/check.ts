@@ -1,9 +1,9 @@
 /** 自检：数据抽检 + 射击机制 + 全量排名耗时。用法：npm run check */
 import { readFileSync } from 'node:fs'
-import type { Dataset, Loadouts, Settings } from '../src/types'
+import type { Dataset, LoadoutsFile, Settings } from '../src/types'
 import { computeTtk, firingMs, rateAt } from '../src/engine/ttk'
 import { rank } from '../src/engine/rank'
-import { applyVariant, buildCands } from '../src/engine/loadout'
+import { aimScore, applyVariant, buildCands, forAim } from '../src/engine/loadout'
 
 const data: Dataset = JSON.parse(readFileSync(new URL('../public/data/weapons_mp.json', import.meta.url), 'utf8'))
 const byId = new Map(data.weapons.map((w) => [w.id, w]))
@@ -37,7 +37,19 @@ ok(near(cycle, 2 * (60000 / 896) + 220), `M16A4 三连发：4 发耗时 ${cycle.
 ok(Math.abs(3 / (firingMs(m16, 4) / 60000) - m16.rpm) < 2, `M16A4 三连发等效射速 ≈ 表中 ${m16.rpm} RPM`)
 
 // 满改配装（scripts/build_loadouts.py 按 dfttk 公式算出）
-const lo: Loadouts = JSON.parse(readFileSync(new URL('../public/data/loadouts_mp.json', import.meta.url), 'utf8'))
+const file: LoadoutsFile = JSON.parse(readFileSync(new URL('../public/data/loadouts_mp.json', import.meta.url), 'utf8'))
+const lo = forAim(file, 'ads')
+const loHip = forAim(file, 'hip')
+// 同一套 TTK 参数下：开镜配法的开镜加权分不低于腰射配法，反之亦然
+const aimOk = Object.values(file.weapons).every((e) => e.variants.every((v) => {
+  const a = { stats: v.stats, ...v.ads }, h = { stats: v.stats, ...v.hip }
+  return aimScore(a, 'ads') >= aimScore(h, 'ads') - 1e-6 && aimScore(h, 'hip') >= aimScore(a, 'hip') - 1e-6
+}))
+ok(aimOk, '开镜配法的后坐力+稳定更高，腰射配法的腰射+操控更高（每套候选都成立）')
+const m4ads = lo.weapons['18010000001'].variants[0], m4hip = loHip.weapons['18010000001'].variants[0]
+const grip = (v: typeof m4ads) => file.items[v.build.find((p) => p[0] === '前握把')![1]][0]
+ok(grip(m4hip) === '竞赛阻手器' && grip(m4ads) !== '竞赛阻手器' && m4ads.panel[1] > m4hip.panel[1],
+  `M4A1 前握把：腰射 ${grip(m4hip)}，开镜 ${grip(m4ads)}；后坐力控制 腰射 ${m4hip.panel[1]} / 开镜 ${m4ads.panel[1]}`)
 ok(data.weapons.every((w) => lo.weapons[w.id]?.variants.length > 0), `配装表覆盖全部 ${data.weapons.length} 把枪，每把至少 1 套候选`)
 ok(Object.values(lo.weapons).every((e) => [e.bare, ...e.variants].every((v) => v.build.every(([, i]) => lo.items[i]))), '配装里引用的配件都有名称')
 // 裸枪（只装默认件）应与数据表一致：伤害、射速、射程、初速、衰减
@@ -65,7 +77,7 @@ if (qjb) {
 const settings: Settings = {
   hp: 100, distance: 35, hit: 'chest', acc: 75, dist: { head: 10, upper: 50, lower: 25, arm: 10, leg: 5 },
   classes: [], roles: [], maxTtk: null, minMag: null,
-  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 }, build: 'full',
+  weights: { ttk: 60, tolerance: 20, mag: 10, head: 10, ballistic: 0 }, build: 'full', aim: 'ads',
 }
 const full = buildCands(data.weapons, lo, 'full')
 const bare = buildCands(data.weapons, lo, 'bare')

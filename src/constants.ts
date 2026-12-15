@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minMag: null,
   weights: PRESETS[1].weights,
   build: 'full',
+  aim: 'ads',
 }
 
 export const ms = (x: number) => `${Math.round(x)}`

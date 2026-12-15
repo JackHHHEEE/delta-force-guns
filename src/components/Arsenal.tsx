@@ -82,7 +82,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="card p-3 sm:p-4 grid gap-3 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:items-center md:gap-6">
+      <div className="card p-3 sm:p-4 grid gap-3 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-center md:gap-6">
         <BuildToggle s={s} set={set} />
         <label className="grid grid-cols-[auto_minmax(0,1fr)_3.4em] items-center gap-3">
           <span className="text-sm text-mute">交火距离</span>
@@ -90,7 +90,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
           <span className="num text-2xl text-right">{s.distance}m</span>
         </label>
         <p className="text-xs text-mute md:col-span-2 -mt-1">
-          数值是{full ? '每把枪当前条件下最优那套满改配装' : '裸枪（默认配件）'}的；TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
+          数值是{full ? `每把枪当前条件下最优那套满改配装（握把、护木片等按${s.aim === 'ads' ? '开镜' : '腰射'}优先挑）` : '裸枪（默认配件）'}的；TTK 按 {HIT_LABEL[s.hit]} · 命中率 {s.acc}% · {s.hp} 血计算，命中设定和权重在右上角“算枪排名”里改。
           {full && <> 标<span className="text-acc">橙色</span>的数值是满改后跟裸枪不一样的（鼠标停留可看裸枪数值）。</>}
         </p>
       </div>
@@ -143,7 +143,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                   <button className="font-bold text-left hover:text-acc underline-offset-4 hover:underline" onClick={() => open(r.w.id)}>{r.w.name}</button>
                   {full && r.v && items && (
                     <div className="text-xs text-mute truncate mt-0.5" title={r.v.build.filter((p) => p[2]).map((p) => items[p[1]]?.[0]).join(' + ')}>
-                      <BuildLine v={r.v} items={items} />
+                      <BuildLine v={r.v} items={items} aim={s.aim} />
                     </div>
                   )}
                 </td>
@@ -190,7 +190,7 @@ export default function Arsenal({ rows, s, set, items, open }: Props) {
                 })}
               </dl>
               {full && r.v && items && (
-                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} /></div>
+                <div className="text-xs mt-2 pt-2 border-t border-line"><BuildLine v={r.v} items={items} aim={s.aim} /></div>
               )}
             </button>
           </li>

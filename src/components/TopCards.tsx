@@ -1,5 +1,5 @@
 import { CLS_COLOR, SERIES_COLORS, fx, ms } from '../constants'
-import { DIMS, DIM_LABEL, type Loadouts, type Ranked, type TtkResult, type Variant, type Weapon } from '../types'
+import { DIMS, DIM_LABEL, type Aim, type Loadouts, type Ranked, type TtkResult, type Variant, type Weapon } from '../types'
 import { BuildLine } from './Build'
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   variantOf: (id: string) => Variant | null
   items: Loadouts['items'] | null
   full: boolean
+  aim: Aim
   distance: number
   open: (id: string) => void
 }
@@ -36,7 +37,7 @@ export function Breakdown({ t }: { t: TtkResult }) {
   )
 }
 
-export default function TopCards({ top, byId, variantOf, items, full, distance, open }: Props) {
+export default function TopCards({ top, byId, variantOf, items, full, aim, distance, open }: Props) {
   if (!top.length)
     return <div className="card p-8 text-center text-mute">没有武器满足当前门槛，放宽分类、兵种或硬性门槛试试。</div>
 
@@ -78,7 +79,7 @@ export default function TopCards({ top, byId, variantOf, items, full, distance, 
             {full && v && items && (
               <div className="mt-3 text-[15px] bg-soft border border-line px-3 py-2">
                 <span className="text-xs text-mute mr-2">配法</span>
-                <BuildLine v={v} items={items} />
+                <BuildLine v={v} items={items} aim={aim} />
               </div>
             )}
 
